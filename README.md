@@ -1,8 +1,10 @@
 # 법인카드 영수증 처리
 
-[모바일 예시 앱](https://corp-card-receipts-demo.feversore.chatgpt.site/) · [개발 인계](docs/development-handoff.ko.md) · [요구사항](docs/requirements.ko.md) · [최신 시안](docs/receipt-mobile-review.webp)
+[모바일 예시 앱](https://corp-card-receipts-demo.feversore.chatgpt.site/) · [개발 인계](docs/development-handoff.ko.md) · [요구사항](docs/requirements.ko.md) · [최종 16개 화면 시안](docs/receipt-final-review.webp)
 
-## 실행과 검증
+아래 실행 방법과 기능 설명은 현재 데모 기준이다. 실제 연동 개발은 개발 인계 문서를 따르며, 정식 검증은 개발 완료 후 별도 검증 대화창에서 진행한다.
+
+## 데모 실행과 검증
 
 Node.js 22 이상에서 `npm install`, `npm run build`, `npm test` 순서로 실행한다. 저장소 루트에서 `python3 -m http.server 8080`을 실행하고 브라우저로 `http://localhost:8080/dist/`를 연다. 휴대폰 카메라를 사용할 때는 HTTPS로 접속한다.
 
