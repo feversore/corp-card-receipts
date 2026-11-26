@@ -26,7 +26,14 @@ export function setup(state) {
   field('last','뒤 4자리',state?.last||'3769','required inputmode="numeric" maxlength="4" pattern="[0-9]{4}"')+
   '</div></section>'+(state?'<label>항목 선택 시 촬영 방식<select name="captureMode">'+pick('example','예시 영수증',state.captureMode||'example')+pick('camera','후면 카메라',state.captureMode)+'</select></label><details><summary>예시 등록 기준일</summary>'+field('clock','등록 기간을 시험할 날짜',state.clock,'type="date"')+'<p class="meta">비워 두면 한국의 오늘 날짜를 사용합니다.</p></details>':'')+
   '<button class="primary">'+(state?'설정 저장':'예시 계정으로 시작')+'</button></form>'+
-  (state?btn('switch','다른 예시 계정으로 전환','quiet'):'')+'<p class="meta tip">모의 등록 결과는 이 브라우저에 보관합니다.</p>';
+  (state?btn('reset-history','사용내역 초기화','quiet')+btn('switch','다른 예시 계정으로 전환','quiet'):'')+'<p class="meta tip">모의 등록 결과는 이 브라우저에 보관합니다.</p>';
+}
+export function resetHistory(s) {
+  if(!s) return heading('사용내역 초기화','이 브라우저에 연결된 예시 계정이 없습니다. 영수증을 촬영한 브라우저에서 열어 주세요.');
+  return heading('사용내역 초기화')+'<div class="card panel spaced stack"><strong>'+esc(s.owner)+' · 영수증 '+s.receipts.length+'건</strong>'+
+    '<p>이 브라우저에 저장된 이 계정의 모든 달 영수증, 앱에 보관한 원본 사진, 모의 등록 이력을 삭제합니다. 삭제 후 복구할 수 없습니다.</p>'+
+    '<p>계정과 카드, 촬영 설정은 유지됩니다.</p></div><div class="stack spaced">'+
+    btn('confirm-reset','전체 사용내역 삭제','primary')+btn('home','취소','quiet')+'</div>';
 }
 export function monthLabel(m) { return m==='unknown'?'사용일 미확인':m.slice(0,4)+'년 '+Number(m.slice(5))+'월'; }
 const short = d => d.slice(5).replace('-','.');

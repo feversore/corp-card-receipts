@@ -193,5 +193,23 @@ try{
  if(read.date!=='2026-11-24' || read.total!==16500 || read.merchant!=='모두커피 강남점' || !read.manualReview)
    throw Error('기울어진 단말기 전표 판독: '+JSON.stringify([read.date,read.total,read.merchant,read.manualReview]));
  log('PASS  기울어진 전표 JPEG → 상호, 사용일, 16,500원 판독');
+ // Only disposable, UUID-namespaced test data is affected.
+ q('[data-act=send]').click();await until(()=>q('#completion[open]'));
+ click('확인');click('촬영 홈');click('설정');click('사용내역 초기화');
+ if(!q('main').textContent.includes('demo-b · 영수증 1건'))throw Error('초기화 대상 표시');
+ click('취소');await home();await history();
+ if(!q('.result')?.textContent.includes('11,000원'))throw Error('초기화 취소 후 이력');
+ click('촬영 홈');click('설정');click('사용내역 초기화');click('전체 사용내역 삭제');await home();
+ const readKey=(store,key)=>new Promise((resolve,reject)=>{
+   const req=testDb.transaction(store).objectStore(store).get(key);
+   req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error);
+ });
+ const b=await readKey('profiles','demo-b'),a=await readKey('profiles','demo-a');
+ const photoKeys=await new Promise(resolve=>{const req=testDb.transaction('photos').objectStore('photos').getAllKeys();req.onsuccess=()=>resolve(req.result);});
+ if(b.receipts.length || b.jobs.length || Object.keys(b.ledger).length || b.sequence || photoKeys.some(key=>key[0]==='demo-b'))throw Error('영수증·사진·등록 이력 초기화');
+ if(b.captureMode!=='camera' || b.first!=='4518' || !a.jobs.length || !a.receipts.length)throw Error('계정 설정 또는 다른 계정 내역');
+ doc=await boot(frame);await home();await history();
+ if(q('.record') || q('.sum').textContent!=='0원')throw Error('재접속 후 초기화');
+ log('PASS  초기화 취소·확정, 원본·월별 이력 삭제, 다른 계정과 카메라 설정 보존, 재접속 후 0원');
 }catch(error){log('FAIL  '+error.message);}
 </script></html>

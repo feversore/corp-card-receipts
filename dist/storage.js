@@ -37,6 +37,15 @@ export async function update(owner, change, initial) {
     tx.onabort = () => reject(error || tx.error || Error('저장을 마치지 못했습니다. 다시 시도해 주세요.'));
   });
 }
+// Receipt image keys are [owner, string id]. This range also removes orphan images.
+export function clearHistory(profile,photos) {
+  photos.delete(IDBKeyRange.bound([profile.owner],[profile.owner,[]]));
+  profile.receipts=[];
+  profile.jobs=[];
+  profile.ledger={};
+  profile.sequence=0;
+  profile.historyVersion=(profile.historyVersion || 0)+1;
+}
 export async function getPhoto(owner,id) {
   const db = await opening;
   return new Promise((resolve,reject) => {

@@ -1,5 +1,5 @@
 import {scanVersion,needsScanUpgrade,canRetryScan,hasReceiptValues,removeCaptureReceipt,id,changeCard,currentDay,activeMonth,monthOf,amount,sum,example,freshReceipt,fieldIssue,saveReceipt,acceptBatch,writeBatch,verifyBatch} from './model.js';
-import {getState,update,getPhoto} from './storage.js';
+import {getState,update,getPhoto,clearHistory} from './storage.js';
 import * as view from './views.js';
 
 const $ = selector => document.querySelector(selector);
@@ -24,6 +24,7 @@ function render(focus=true) {
   const r=state?.receipts.find(r=>r.id===selected);
   const main=$('#main');
   if(screen==='detail' && (!r || !['review','pending'].includes(r.status) || r.locked)) screen='history';
+  if(screen==='reset') main.innerHTML=view.resetHistory(state);
   if(screen==='setup') main.innerHTML=view.setup(state);
   if(screen==='home') main.innerHTML=view.home(state);
   if(screen==='history') {
@@ -71,6 +72,11 @@ async function start() {
   if(owner) state=await getState(owner);
   if(state) {
     await recover(owner); month=activeMonth(currentDay(state)); screen='home';
+  }
+  const url=new URL(location.href);
+  if(url.searchParams.get('reset')==='history') {
+    screen='reset';url.searchParams.delete('reset');
+    window.history.replaceState(null,'',url);
   }
   render(false);
   if(state) {resumePhotos(owner,state).catch(report); await presentCompletion();}
@@ -136,6 +142,7 @@ function editable(s,rid) {
 async function sampleShot() {
   const c=session, who=owner;
   const {value}=await mutate(who,s=>{
+    if(c.historyVersion!==s.historyVersion) throw Error('사용내역을 초기화했습니다. 촬영 홈에서 다시 시작해 주세요.');
     const row=example(s,c.category);
     row.captureId=c.id;
     return saveReceipt(s,row);
@@ -232,6 +239,7 @@ async function addFiles(files,who,category,c,rid=null) {
     if(!file.type.startsWith('image/')) throw Error('이미지 파일을 선택해 주세요.');
     const hash=await digest(file);
     const {value}=await mutate(who,(s,photos)=>{
+      if(c && c.historyVersion!==s.historyVersion) throw Error('사용내역을 초기화했습니다. 촬영 홈에서 다시 시작해 주세요.');
       const old=rid && editable(s,rid);
       const row={...freshReceipt(s,category), id:rid||id(), created:old?.created||new Date().toISOString(), hash,scan:'reading',scanVersion,scanAttempt:id(),captureId:c?.id};
       const saved=saveReceipt(s,row);
@@ -297,10 +305,10 @@ function queueRecognition(who,rid,hash,attempt) {
 }
 async function presentCompletion() {
   const who=owner, dialog=$('#completion');
-  if (!who || dialog.open || document.hidden || !state?.jobs.some(job=>job.popupPending)) return;
+  if (!who || screen==='reset' || dialog.open || document.hidden || !state?.jobs.some(job=>job.popupPending)) return;
   // Check and consume inside the same write transaction in all tabs.
   await update(who,s=>{
-    if (owner!==who || dialog.open || document.hidden) return;
+    if (owner!==who || screen==='reset' || dialog.open || document.hidden) return;
     const job=s.jobs.find(j=>j.status==='done' && j.popupPending);
     if (!job) return;
     $('#completion-month').textContent=view.monthLabel(job.month)+' · 모의 인트라넷';
@@ -333,13 +341,25 @@ async function submitBatch(button) {
 async function act(button) {
   const a=button.dataset.act;
   if(a==='dismiss-completion') {$('#completion').close();return;}
+  if(a==='reset-history') return go('reset');
+  if(a==='confirm-reset' && screen==='reset' && owner) {
+    const who=owner;
+    button.disabled=true;
+    try { await mutate(who,clearHistory); }
+    finally { button.disabled=false; }
+    if(owner===who) {
+      selected=null;uploadedIds=null;month=activeMonth(currentDay(state));
+      go('home');notice('사용내역을 초기화했습니다.');
+    }
+    return;
+  }
   if(a==='switch'){localStorage.removeItem('receiptDemoProfile');owner=null;state=null;return go('setup');}
   if(a==='settings') return go('setup');
   if(a==='home') return go('home');
   if(a==='history'){if(screen==='home') month=activeMonth(currentDay(state));return go('history');}
   if(a==='unknown'){uploadedIds=null;month='unknown';return go('history');}
   if(a.startsWith('open-')){
-    session={id:id(),category:a.slice(5),urls:new Map(),saving:0,mode:state.captureMode||'example'};
+    session={id:id(),historyVersion:state.historyVersion,category:a.slice(5),urls:new Map(),saving:0,mode:state.captureMode||'example'};
     go('capture');if(session.mode==='camera') await openCamera();return;
   }
   if(a==='shoot') return captureInput(session,shot);
@@ -388,7 +408,15 @@ channel?.addEventListener('message',async e=>{
   const who=owner;if(!who || e.data!==who) return;
   const fresh=await getState(who);
   if(owner!==who) return;
-  state=fresh;if(screen==='capture') refreshGallery();
+  const reset=state.historyVersion!==fresh.historyVersion;
+  state=fresh;
+  if(reset) {
+    selected=null;uploadedIds=null;month=activeMonth(currentDay(state));
+    if($('#completion').open) $('#completion').close();
+    go('home');notice('사용내역을 초기화했습니다.');return;
+  }
+  if(screen==='reset') render(false);
+  if(screen==='capture') refreshGallery();
   if(screen==='home' || screen==='history') render(false);
 });
 window.addEventListener('pagehide',stopCamera);
