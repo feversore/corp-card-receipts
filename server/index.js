@@ -11,7 +11,7 @@ process.umask(0o077);
 const env=process.env,root=fileURLToPath(new URL('../dist/',import.meta.url));
 const args=process.argv.slice(2),arg=name=>{const i=args.indexOf(name);return i<0?undefined:args[i+1];};
 let store,service,azure,intranet,lockFile,lockHandle;
-const configured=Boolean(env.DATA_KEY&&env.APP_ORIGIN&&env.INTRANET_SELECTORS_FILE);
+const configured=Boolean(env.DATA_KEY&&env.APP_ORIGIN);
 if(configured){
   if(!env.APP_ORIGIN.startsWith('https://')&&!/^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(env.APP_ORIGIN))throw Error('APP_ORIGIN must use HTTPS');
   const directory=resolve(env.DATA_DIR||'./var');await mkdir(directory,{recursive:true,mode:0o700});lockFile=directory+'/worker.lock';
