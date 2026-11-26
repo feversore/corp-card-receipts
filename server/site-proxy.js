@@ -5,8 +5,21 @@ export default {async fetch(request,env){
     const subject=request.headers.get('oai-authenticated-user-id');
     const out=(body,status)=>new Response(JSON.stringify(body),{status,headers:{'content-type':'application/json','cache-control':'no-store'}});
     if(!subject)return out({code:'AUTH',message:'사이트에 로그인해 주세요.'},401);
+    if(url.pathname==='/api/device/lock'||url.pathname==='/api/device/unlock'){
+      if(request.method!=='POST'||request.headers.get('origin')!==url.origin)return out({message:'요청 주소를 확인해 주세요.'},403);
+      if(!env.DB)return out({message:'청구 작업 잠금 서비스를 확인해 주세요.'},503);
+      const {month,job}=await request.json();
+      if(!/^20\d{2}-(0[1-9]|1[0-2])$/.test(month)||!/^[a-f0-9-]{36}$/.test(job))return out({message:'등록 작업을 확인해 주세요.'},400);
+      if(url.pathname.endsWith('/unlock')){
+        await env.DB.prepare('DELETE FROM claim_lock WHERE month=? AND job=?').bind(month,job).run();
+      }else{
+        const lock=await env.DB.prepare('INSERT INTO claim_lock (month,job) VALUES (?,?) ON CONFLICT(month) DO UPDATE SET job=excluded.job WHERE claim_lock.job=excluded.job RETURNING job').bind(month,job).first();
+        if(!lock)return out({message:'다른 기기의 해당 월 청구가 진행 중입니다. 잠시 후 다시 시도해 주세요.'},409);
+      }
+      return out({ok:true},200);
+    }
     if(env.OPENAI_API_KEY && url.pathname==='/api/config' && request.method==='GET')
-      return out({configured:Boolean(env.RECEIPT_SERVER_URL&&env.RECEIPT_GATEWAY_KEY),ocr:'openai'},200);
+      return out({configured:Boolean(env.RECEIPT_SERVER_URL&&env.RECEIPT_GATEWAY_KEY),ocr:'openai',deviceOnly:!(env.RECEIPT_SERVER_URL&&env.RECEIPT_GATEWAY_KEY),androidDownload:Boolean(ASSETS['/downloads/receipts-android.apk'])},200);
     if(env.OPENAI_API_KEY && url.pathname==='/api/recognitions' && request.method==='POST'){
       if(request.headers.get('origin')!==url.origin)return out({code:'ORIGIN',message:'요청 주소를 확인해 주세요.'},403);
       return recognizeOpenAI(request,env.OPENAI_API_KEY);

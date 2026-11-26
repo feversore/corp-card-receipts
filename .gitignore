@@ -10,3 +10,5 @@ dist/qa-*
 var/
 *.sqlite*
 *.log
+
+dist/downloads/

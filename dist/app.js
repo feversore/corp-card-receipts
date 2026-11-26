@@ -10,7 +10,7 @@ export async function request(path,body,method=body?'POST':'GET'){
   let data;try{data=await res.json();}catch{throw Error('서버 연결을 확인해 주세요.');}
   if(!res.ok)throw Object.assign(Error(data.message),{code:data.code});return data;
 }
-export async function createApp({root=document.querySelector('#app'),api=request,storage=new Local(),recognize}={}){
+export async function createApp({root=document.querySelector('#app'),api=request,storage=new Local(),recognize,installed=false}={}){
   let user=null,batch=null,page='login',menu=null,category='lunch',busy=false,error='',popup=null,editing=false,config={ocr:'unavailable'},backFromError='photos',pollTimer,disposed=false,urls=[];
   const localHint=()=>{try{return localStorage.getItem('receiptOwnerV2');}catch{return null;}};
   const setHint=id=>{try{localStorage.setItem('receiptOwnerV2',id);}catch{}};
@@ -29,6 +29,9 @@ export async function createApp({root=document.querySelector('#app'),api=request
     if(page==='login'){
       header='<h1 tabindex="-1">인트라넷 로그인</h1>';
       body='<form id="login-form" class="account"><label>아이디<input name="login" autocomplete="username" maxlength="100" required value="'+esc(user?.login||'')+'"></label><label>비밀번호<input name="password" type="password" autocomplete="current-password" maxlength="256" required></label>'+errorHTML()+'<button class="primary" '+(busy?'disabled':'')+'>'+(busy?'로그인 중':'로그인')+'</button></form>';
+      if(!installed&&config.deviceOnly){
+        body='<p>회사 인트라넷 로그인은 휴대폰 설치 앱에서 진행합니다.</p>'+(config.androidDownload?'<a class="primary" href="/downloads/receipts-android.apk" download>안드로이드 테스트 앱 다운로드</a>':'');
+      }
     }else if(page==='card'){
       header='<h1 tabindex="-1">법인카드 등록</h1>';body='<form id="card-form" class="account">'+fields(user.card)+errorHTML()+'<button class="primary" '+(busy?'disabled':'')+'>등록</button></form>';
     }else if(page==='home'){
@@ -146,7 +149,7 @@ export async function createApp({root=document.querySelector('#app'),api=request
   function popstate(){closeMenu();page=location.hash.slice(1)||'home';if(!['home','photos','review','settings'].includes(page))page='home';render();}
   window.addEventListener('popstate',popstate);
   if(storage.channel)storage.channel.onmessage=async e=>{if(e.data.owner===user?.owner){const next=await storage.read(user.owner);if(next.epoch!==batch?.epoch||next.revision!==batch?.revision){batch=next;popup=null;error='';if(!batch.photos.length)page='home';render();}}};
-  try{config=await api('/config');const session=await api('/session');user=session.user;setHint(user.owner);batch=await storage.sync(user.owner,user.epoch);page=user.card?'home':'card';const job=session.jobs.find(j=>j.batchId===batch.batchId&&j.epoch===batch.epoch);if(job)batch=await storage.job(user.owner,job);}
+  try{config=await api('/config');if(!installed&&config.deviceOnly){render();return;}const session=await api('/session');user=session.user;setHint(user.owner);batch=await storage.sync(user.owner,user.epoch);page=user.card?'home':'card';const job=session.jobs.find(j=>j.batchId===batch.batchId&&j.epoch===batch.epoch);if(job)batch=await storage.job(user.owner,job);}
   catch(e){page='login';if(e.code!=='AUTH')error=errorText(e);}
   render();if(batch?.job)poll();
   return {dispose(){disposed=true;clearTimeout(pollTimer);closeMenu();release();document.removeEventListener('keydown',keydown);window.removeEventListener('popstate',popstate);storage.channel?.close();}};

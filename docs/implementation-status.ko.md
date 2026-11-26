@@ -1,5 +1,7 @@
 # 구현 인계 · 2026-11-26
 
+**휴대폰 구현 및 실행 경로는 [휴대폰 빌드 안내](mobile-build.ko.md)에 기록했습니다.** 아래의 서버 연결 상태는 이전 Node 방식의 개발 기록입니다.
+
 **최신 개발 방향**. 비용청구 자동화는 직원의 휴대폰에서 실행하고 영수증 인식만 외부 AI API에 맡긴다. 휴대폰 자체에서 비용청구를 저장하는 경로는 미구현이다. 아래 Node 서버 구성은 이전 서버 방식의 실행 기록이다. 이번 변경으로 운영 앱은 AI 서비스 미연결 시 로컬 OCR로 전환하지 않고 사진을 보존한다.
 
 개발 기준은 GitHub main의 2c550fed15dae32a11df7619ee719db186a00c75와 development-handoff.ko.md, requirements.ko.md, receipt-final-review.webp다.
