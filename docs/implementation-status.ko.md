@@ -63,7 +63,7 @@ Dockerfile도 제공한다. 이번 환경에서 Docker 이미지 빌드·상시 
 
 ## 남은 실제 화면 연결
 
-https://world.pionnet.co.kr:8096/main/Main.do 에서 미로그인 안내 후 /index.jsp로 이동함을 확인했다. 로그인 필드는 #login_id, #password이고 로그인 링크도 확인했다. 실제 자격증명 입력과 청구 저장은 하지 않았다.
+직원용 접속 주소는 `http://world.pionnet.co.kr:8096/`다. 이 주소와 HTTPS 루트 모두 브라우저에서 `https://world.pionnet.co.kr:8096/index.jsp` 로그인 화면을 열었다. 앱은 HTTPS 루트에서 최초 로그인과 재로그인을 시작한다. 로그인 필드는 #login_id, #password이고 로그인 링크도 확인했다. 실제 자격증명 입력과 청구 저장은 하지 않았다.
 
 인증 이후의 직원 식별자·청구인, 비용관리/비용청구 메뉴, 예산·기준월·부서, 청구 영역, 행의 영속 식별자, 입력·자동 계산 필드, 달력, 추가·저장, 청구 합계 위치를 직접 확인해야 한다. 예제 JSON의 null은 의도적인 미확인 값이다. 확인 전 verified는 false로 유지한다.
 

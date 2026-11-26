@@ -3,7 +3,7 @@ import {fail} from './errors.js';
 import {categories,rowMatches} from '../dist/rules.js';
 const ORIGIN='https://world.pionnet.co.kr:8096';
 const START=ORIGIN+'/main/Main.do';
-const LOGIN=ORIGIN+'/index.jsp';
+const LOGIN=ORIGIN+'/';
 const normalize=s=>String(s??'').replace(/\s+/g,' ').trim();
 const number=s=>{const v=normalize(s).replace(/[,₩원\s]/g,'');if(!/^\d+$/.test(v))fail('SCREEN','인트라넷의 금액을 확인할 수 없습니다.');return Number(v);};
 async function one(root,selector){if(!selector)fail('CONFIG','인트라넷 화면 연결 설정이 필요합니다.',503);const l=root.locator(selector);await l.waitFor({state:'visible',timeout:15000});if(await l.count()!==1)fail('SCREEN','인트라넷 화면 구성이 변경되었습니다.');return l;}
@@ -21,7 +21,19 @@ export class Intranet {
     return {context,page};
   }
   async identity(page){const c=this.config;const l=await one(page,c.identity.selector);const identity=normalize(c.identity.attribute?await l.getAttribute(c.identity.attribute):await l.innerText());const claimant=await value(page,c.claimant.selector);if(!identity||!claimant)fail('AUTH','로그인한 직원을 확인할 수 없습니다.',401);return {identity,claimant};}
-  async signIn(page,credentials){await page.goto(LOGIN,{waitUntil:'domcontentloaded'});await (await one(page,'#login_id')).fill(credentials.login);await (await one(page,'#password')).fill(credentials.password);await page.getByRole('link',{name:'로그인',exact:true}).click();try{await (await one(page,this.config.identity.selector)).waitFor({state:'visible'});}catch{fail('AUTH','아이디 또는 비밀번호를 확인해 주세요.',401);}return this.identity(page);}
+  async signIn(page,credentials){
+    await page.goto(LOGIN,{waitUntil:'domcontentloaded'});
+    const loginField=await one(page,'#login_id');
+    if(new URL(page.url()).origin!==ORIGIN){
+      fail('ORIGIN','인트라넷 로그인 주소를 확인할 수 없습니다.',503);
+    }
+    await loginField.fill(credentials.login);
+    await (await one(page,'#password')).fill(credentials.password);
+    await page.getByRole('link',{name:'로그인',exact:true}).click();
+    try{await (await one(page,this.config.identity.selector)).waitFor({state:'visible'});}
+    catch{fail('AUTH','아이디 또는 비밀번호를 확인해 주세요.',401);}
+    return this.identity(page);
+  }
   async login(credentials){const {context,page}=await this.open();try{const identity=await this.signIn(page,credentials);return {...identity,state:await context.storageState()};}finally{await context.close();}}
   async connect(user){const {context,page}=await this.open(user.browserState);try{
     await page.goto(START,{waitUntil:'domcontentloaded'});
