@@ -59,7 +59,7 @@ async function start() {
     await recover(owner); month=activeMonth(currentDay(state)); screen='home';
   }
   render(false);
-  if(state) resumePhotos(owner,state);
+  if(state) {resumePhotos(owner,state); await presentCompletion();}
 }
 async function resumePhotos(who,s){
   for(const row of s.receipts.filter(r=>r.scan==='reading' && r.status==='review')){
@@ -79,6 +79,7 @@ async function configure(form) {
   },{first,last});
   owner=who;state=result.state;localStorage.setItem('receiptDemoProfile',who);
   await recover(who);month=activeMonth(currentDay(state));go('home');if(!editing) resumePhotos(who,state);
+  await presentCompletion();
 }
 async function correct(form) {
   const d=new FormData(form), fields=Object.fromEntries(d);
@@ -192,20 +193,44 @@ function queueRecognition(who,rid,hash,photo) {
     }
   }).catch(report);
 }
+async function presentCompletion() {
+  const who=owner, dialog=$('#completion');
+  if (!who || dialog.open || document.hidden || !state?.jobs.some(job=>job.popupPending)) return;
+  // Check and consume inside the same write transaction in all tabs.
+  await update(who,s=>{
+    if (owner!==who || dialog.open || document.hidden) return;
+    const job=s.jobs.find(j=>j.status==='done' && j.popupPending);
+    if (!job) return;
+    $('#completion-month').textContent=view.monthLabel(job.month)+' · 모의 인트라넷';
+    $('#completion-total').textContent='영수증 '+job.rows.length+'건 · '+amount(sum(job.rows));
+    dialog.showModal();
+    job.popupPending=false;
+    const cached=state.jobs.find(j=>j.id===job.id);
+    if (cached) cached.popupPending=false;
+  });
+}
+$('#completion').addEventListener('close',()=>{
+  if (document.activeElement===document.body) $('#main h1')?.focus({preventScroll:true});
+  presentCompletion().catch(report);
+});
+document.addEventListener('visibilitychange',()=>{if (!document.hidden) presentCompletion().catch(report);});
 async function submitBatch(button) {
   const who=owner,m=month;button.disabled=true;
   const {value}=await mutate(who,s=>acceptBatch(s,m));
   if(!value) return render(false);
-  if(screen==='history' && owner===who) {render();notice('모의 등록을 처리하고 있습니다.');}
+  if(screen==='history' && owner===who) {render(false);notice('모의 등록을 처리하고 있습니다.');}
+  // Simulate a short round trip in the browser-local intranet demo.
+  await new Promise(resolve=>setTimeout(resolve,700));
   await mutate(who,s=>writeBatch(s,value));
-  const result=await mutate(who,s=>verifyBatch(s,value));
+  await mutate(who,s=>verifyBatch(s,value));
   if(owner!==who) return;
-  const job=result.state.jobs.find(j=>j.id===value);
   if(screen==='history') render(false);
-  if(job.status==='done') notice('영수증 '+job.rows.length+'건 · '+amount(sum(job.rows))+' 모의 등록 완료');
+  notice('');
+  await presentCompletion();
 }
 async function act(button) {
   const a=button.dataset.act;
+  if(a==='dismiss-completion') {$('#completion').close();return;}
   if(a==='switch'){localStorage.removeItem('receiptDemoProfile');owner=null;state=null;return go('setup');}
   if(a==='settings') return go('setup');
   if(a==='home') return go('home');

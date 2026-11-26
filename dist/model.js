@@ -164,6 +164,7 @@ export function verifyBatch(state,jobId) {
     sum(ledger) - job.before.total === sum(job.rows) &&
     job.rows.every(r => ledger.filter(l => l.id === r.id && equalFields(r,l)).length === 1);
   job.status = valid ? 'done' : 'review';
+  if (valid) job.popupPending = true;
   job.finished = new Date().toISOString();
   for (const item of job.rows) {
     const row = state.receipts.find(r => r.id === item.id);

@@ -28,7 +28,7 @@ export function setup(state) {
   '<button class="primary">'+(state?'설정 저장':'예시 계정으로 시작')+'</button></form>'+
   (state?btn('switch','다른 예시 계정으로 전환','quiet'):'')+'<p class="meta tip">모의 등록 결과는 이 브라우저에 보관합니다.</p>';
 }
-function monthLabel(m) { return m==='unknown'?'사용일 미확인':m.slice(0,4)+'년 '+Number(m.slice(5))+'월'; }
+export function monthLabel(m) { return m==='unknown'?'사용일 미확인':m.slice(0,4)+'년 '+Number(m.slice(5))+'월'; }
 const short = d => d.slice(5).replace('-','.');
 export function home(s) {
   const month = activeMonth(currentDay(s)), rows = pending(s,month);
@@ -49,6 +49,12 @@ export function capture(c,s) {
   '<input type="file" id="album" accept="image/*" multiple hidden><input type="file" id="native-camera" accept="image/*" capture="environment" hidden>';
 }
 function record(r) {
+  if (r.status==='processing') {
+    return '<li class="record processing-receipt" aria-busy="true">'+glyph(r.category)+
+      '<div class="record-body"><span class="sr">'+esc(r.merchant)+' · '+amount(r.total)+'</span>'+
+      '<div class="skeleton-lines" aria-hidden="true"><i></i><i></i></div>'+
+      '<span class="meta state">'+icon('clock')+'등록 중</span></div></li>';
+  }
   const warn = r.status==='review';
   const pendingRow=r.status==='pending';
   const bodyOpen=pendingRow?'<button class="record-body record-open" data-act="detail" data-id="'+esc(r.id)+'" aria-label="'+esc((r.merchant||'영수증')+' 내역 수정')+'" aria-describedby="meta-'+esc(r.id)+'">':'<div class="record-body">';
@@ -65,11 +71,11 @@ export function history(s,m) {
   const wait=pending(s,m), range=m==='unknown'?null:windowFor(m,day);
   const latest=s.jobs.filter(j=>j.month===m).at(-1);
   const busy=latest?.status==='processing';
-  const label=busy?'처리 중':!wait.length?'새로 등록할 영수증이 없습니다':range?.open?'인트라넷에 '+wait.length+'건 등록':day<range?.first?'등록 시작 '+short(range.first):'등록 마감 '+short(range.last);
+  const label=busy?latest.rows.length+'건 등록 중':!wait.length?'새로 등록할 영수증이 없습니다':range?.open?'인트라넷에 '+wait.length+'건 등록':day<range?.first?'등록 시작 '+short(range.first):'등록 마감 '+short(range.last);
   const result=latest?.status==='done'?'영수증 '+latest.rows.length+'건 · '+amount(sum(latest.rows))+' 등록 완료':
     latest?.status==='expired'?'저장 전에 등록 기간이 종료되었습니다.':latest?.status==='review'?'저장된 행과 금액을 다시 확인해 주세요.':'';
   return '<div class="spread">'+heading('내 영수증')+'<select class="period" id="month" aria-label="사용월">'+months.map(v=>pick(v,monthLabel(v),m)).join('')+'</select></div>'+
-  (range?'<section class="card panel summary"><h2>등록 대기 '+wait.length+'건</h2><div class="sum">'+amount(sum(wait))+'</div><p class="meta">등록 기간 '+short(range.first)+' – '+short(range.last)+'</p></section>'+
+  (range?'<section class="card panel summary"><h2>'+(busy?'등록 중 '+latest.rows.length:'등록 대기 '+wait.length)+'건</h2><div class="sum">'+amount(sum(busy?latest.rows:wait))+'</div><p class="meta">등록 기간 '+short(range.first)+' – '+short(range.last)+'</p></section>'+
   '<div class="spaced">'+btn('send',label,'primary',busy||!range.open||!wait.length?'disabled':'')+'</div><p class="meta tip">모의 인트라넷 · 등록 기준일 '+esc(day)+'</p>':
   '<p class="sub">원본에서 사용일을 확인하면 해당 월로 이동합니다.</p>')+
   (result?'<div class="result spaced"><strong>'+result+'</strong>'+(latest.status==='done'?'<p class="meta">모의 청구 내역의 건수와 합계를 확인했습니다.</p>':'')+'</div>':'')+

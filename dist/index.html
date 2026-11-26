@@ -6,4 +6,11 @@
 </head><body><div class="shell"><header id="bar"><span>법인카드</span></header>
 <main id="main"><h1>영수증 등록</h1><p>설정을 불러오는 중입니다.</p></main>
 <div id="notice" role="status" aria-live="polite" aria-atomic="true"></div>
-<div id="error" role="alert"></div></div><script type="module" src="./app.js"></script></body></html>
+<div id="error" role="alert"></div></div>
+<dialog id="completion" role="alertdialog" aria-labelledby="completion-title" aria-describedby="completion-month completion-total">
+  <div class="completion-check" aria-hidden="true">✓</div>
+  <p class="meta" id="completion-month"></p>
+  <h2 id="completion-title">영수증 등록 완료</h2>
+  <p id="completion-total"></p>
+  <button type="button" class="primary" data-act="dismiss-completion" autofocus>확인</button>
+</dialog><script type="module" src="./app.js"></script></body></html>
