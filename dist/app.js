@@ -1,6 +1,6 @@
 import {categories,countsMatch} from './rules.js';
 import {Local,photo} from './local.js';
-import {recognizeReceipt} from './ocr.js';
+import {readPhoto,receiptImage} from './recognition.js';
 import {icon} from './icons.js';
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const button=(action,label,cls='',extra='')=>'<button type="button" data-act="'+action+'" class="'+cls+'" '+extra+'>'+label+'</button>';
@@ -10,8 +10,8 @@ export async function request(path,body,method=body?'POST':'GET'){
   let data;try{data=await res.json();}catch{throw Error('서버 연결을 확인해 주세요.');}
   if(!res.ok)throw Object.assign(Error(data.message),{code:data.code});return data;
 }
-export async function createApp({root=document.querySelector('#app'),api=request,storage=new Local(),recognize=recognizeReceipt}={}){
-  let user=null,batch=null,page='login',menu=null,category='lunch',busy=false,error='',popup=null,editing=false,config={ocr:'local'},backFromError='photos',pollTimer,disposed=false,urls=[];
+export async function createApp({root=document.querySelector('#app'),api=request,storage=new Local(),recognize}={}){
+  let user=null,batch=null,page='login',menu=null,category='lunch',busy=false,error='',popup=null,editing=false,config={ocr:'unavailable'},backFromError='photos',pollTimer,disposed=false,urls=[];
   const localHint=()=>{try{return localStorage.getItem('receiptOwnerV2');}catch{return null;}};
   const setHint=id=>{try{localStorage.setItem('receiptOwnerV2',id);}catch{}};
   const live=document.getElementById('announcement');
@@ -69,14 +69,15 @@ export async function createApp({root=document.querySelector('#app'),api=request
     try{await cancelUnsent();const added=[];for(const f of files)added.push(await photo(f));if(added.length+batch.photos.length>100)throw Error('한 번에 사진 100장까지 담을 수 있습니다.');batch=await storage.add(snapshot.owner,snapshot.epoch,added,category);page='photos';history.pushState({page},'','#photos');error='';}catch(e){error=errorText(e);}finally{busy=false;render();root.querySelector('h1')?.focus();}
   }
   async function cancelUnsent(){if(unresolved()){const r=await api('/jobs/'+batch.job.id+'/cancel-unsent',{});if(r.cancelled)batch=await storage.job(user.owner,null);}}
-  async function azureRecognize(blob){
+  async function azureRecognize(original){
+    const blob=await receiptImage(original);
     const res=await fetch('/api/recognitions',{method:'POST',credentials:'same-origin',headers:{'content-type':blob.type},body:blob});const task=await res.json();if(!res.ok)throw Object.assign(Error(task.message),{code:task.code});
     for(let i=0;i<90;i++){const status=await api('/recognitions/'+task.id);if(status.status==='done')return status.result;await new Promise(r=>setTimeout(r,2000));}throw Error('사진 인식이 진행 중입니다. 잠시 후 다시 시도해 주세요.');
   }
   async function upload(){
     if(busy||!batch.photos.length)return;busy=true;error='';render();const snapshot=structuredClone(batch);
     try{
-      const rows=[];for(const [i,p] of snapshot.photos.entries()){announce('영수증 '+(i+1)+' / '+snapshot.photos.length+' 인식 중');const result=p.result||(config.ocr==='azure'?await azureRecognize(p.blob):await recognize(p.blob));rows.push({...result,id:p.id,hash:p.hash,category:p.category});}
+      const rows=[];for(const [i,p] of snapshot.photos.entries()){announce('영수증 '+(i+1)+' / '+snapshot.photos.length+' 인식 중');const result=await readPhoto(p,config.ocr,recognize||azureRecognize);rows.push({...result,id:p.id,hash:p.hash,category:p.category});}
       const plan=await api('/plans',{batchId:snapshot.batchId,epoch:snapshot.epoch,rows});
       if(!countsMatch(snapshot.photos.length,plan.results))throw Error('인식 결과의 개수가 맞지 않습니다. 다시 업로드해 주세요.');
       batch=await storage.analysis(user.owner,snapshot,plan.results,plan);

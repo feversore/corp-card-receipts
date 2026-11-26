@@ -1,6 +1,6 @@
 // Allow spacing added by OCR inside printed labels. Keep the receipt's values intact.
 const label = (...names) => new RegExp('^(?:'+names.map(name=>Array.from(name).join('\\s*')).join('|')+')(?![가-힣])','i');
-const merchantLabel=label('가맹점상호','가맹점명','상호명','상호','매장명','업체명');
+const merchantLabel=label('가맹점상호','가맹점명','상호명','상호','점포명','매장명','업체명');
 const businessLabel=label('사업자등록번호','사업자번호','사업자등록No','사업자No');
 const dateLabel=label(...['승인','결제','거래','사용','매출','판매'].flatMap(name=>['일시','일자','날짜','일'].map(suffix=>name+suffix)),'일시','일자');
 const totalLabel=label('총결제금액','총승인금액','총합계금액','총합계','결제합계','합계금액','총금액','결제금액','승인금액','거래금액','받을금액','합계');

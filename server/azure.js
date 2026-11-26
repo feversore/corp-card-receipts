@@ -36,7 +36,7 @@ export class Azure {
       this.store.put('ocr',id,owner,{id,owner,status:'running',url:url.href});return {id,status:'running'};
     }catch{this.store.put('ocr',id,owner,{id,owner,status:'failed',code:'OCR_UNCERTAIN'});return {id,status:'failed'};}
   }
-  async result(owner,id){const job=this.store.get('ocr',id);if(!job||job.owner!==owner)fail('NOT_FOUND','인식 작업을 찾을 수 없습니다.',404);if(job.status==='done')return {id,status:'done',result:job.result};if(job.status==='failed'||job.status==='starting')fail(job.code||'OCR_UNCERTAIN','사진 인식 서비스의 결과를 확인할 수 없습니다. 사진은 보관됩니다.',503);
+  async result(owner,id){const job=this.store.get('ocr',id);if(!job||job.owner!==owner)fail('NOT_FOUND','인식 작업을 찾을 수 없습니다.',404);if(job.status==='done')return {id,status:'done',result:job.result};if(job.status==='failed'&&job.code==='QUOTA')fail('QUOTA','무료 AI 인식의 사용 한도에 도달했습니다. 사진은 보관됩니다. 잠시 후 다시 시도해 주세요.',429);if(job.status==='failed'||job.status==='starting')fail(job.code||'OCR_UNCERTAIN','사진 인식 서비스의 결과를 확인할 수 없습니다. 사진은 보관됩니다.',503);
     const res=await this.fetch(job.url,{headers:this.headers(),redirect:'error',signal:AbortSignal.timeout(15000)});if(!res.ok)fail('OCR_SERVICE','사진 인식 서비스를 확인할 수 없습니다.',503);const data=await res.json();if(data.status==='succeeded'){job.result=azureFields(data.analyzeResult);job.status='done';this.store.put('ocr',id,owner,job);await this.fetch(job.url,{method:'DELETE',headers:this.headers(),redirect:'error',signal:AbortSignal.timeout(10000)}).catch(()=>{});return {id,status:'done',result:job.result};}
     if(data.status==='failed'){job.status='failed';job.code='OCR_SERVICE';this.store.put('ocr',id,owner,job);fail('OCR_SERVICE','사진 인식에 실패했습니다. 사진은 보관됩니다.',503);}return {id,status:'running'};
   }

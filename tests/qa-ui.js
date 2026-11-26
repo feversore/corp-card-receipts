@@ -11,7 +11,7 @@ let user={owner,card:{owner,first:'4518',last:'3769'},epoch:0,connected:true},ba
 async function makePhoto(i){const c=document.createElement('canvas');c.width=480;c.height=760;const x=c.getContext('2d');x.fillStyle='#f6f4ed';x.fillRect(0,0,480,760);x.fillStyle='#222';x.textAlign='center';x.font='bold 29px sans-serif';x.fillText(['느티나무 식당','오후 커피','한빛식당'][i%3],240,85);x.textAlign='left';x.font='20px sans-serif';['2026-11-25 12:30','사업자번호 123-45-67890','카드번호 4518-****-****-****','합계        '+(8000+i*1000)+'원','승인번호 0000000'+i].forEach((s,n)=>x.fillText(s,25,160+n*72));return photo(await new Promise(r=>c.toBlob(r,'image/png')));}
 await storage.sync(owner,0);const photos=[];for(let i=0;i<7;i++)photos.push(await makePhoto(i));batch=await storage.add(owner,0,photos,'lunch');
 async function api(path,body){
-  if(path==='/config')return {configured:true,ocr:'local'};
+  if(path==='/config')return {configured:true,ocr:'azure'};
   if(path==='/session')return {user,jobs:job?[job]:[]};
   if(path==='/connection'||path==='/card')return {user};
   if(path==='/reset'){user={...user,epoch:user.epoch+1};return {user};}

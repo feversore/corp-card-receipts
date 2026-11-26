@@ -13,7 +13,7 @@ export function apiHandler({service,azure,env=process.env}){
       const origin=request.headers.get('origin');if(!env.APP_ORIGIN||origin!==env.APP_ORIGIN)fail('ORIGIN','요청한 화면의 주소를 확인해 주세요.',403);
       if(!['application/json','image/jpeg','image/png'].some(t=>request.headers.get('content-type')?.startsWith(t)))fail('TYPE','요청 형식을 확인해 주세요.',415);
     }
-    if(path==='/api/config')return json({configured:Boolean(service),ocr:azure?.enabled?'azure':'local'});
+    if(path==='/api/config')return json({configured:Boolean(service),ocr:azure?.enabled?'azure':'unavailable'});
     if(!service)fail('CONFIG','인트라넷 연결 서버가 아직 설정되지 않았습니다.',503);
     const cookie=request.headers.get('cookie')||'',token=cookie.match(/(?:^|;\s*)receipt_session=([\w-]+)/)?.[1];
     const data=async()=>{const text=await request.text();if(text.length>1500000)fail('SIZE','한 번에 사진 100장까지 처리할 수 있습니다.',413);return JSON.parse(text);};

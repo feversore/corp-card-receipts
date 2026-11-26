@@ -21,14 +21,14 @@ if(configured){
 }
 const api=apiHandler({service,azure,env});
 const types={html:'text/html; charset=utf-8',js:'text/javascript; charset=utf-8',css:'text/css; charset=utf-8',svg:'image/svg+xml',wasm:'application/wasm',gz:'application/gzip',png:'image/png',webp:'image/webp',json:'application/json'};
-const assets=new Set(['index.html','app.js','main.js','style.css','icons.js','rules.js','local.js','ocr.js','parse.js','icon.svg','sw.js']);
+const assets=new Set(['index.html','app.js','main.js','style.css','icons.js','rules.js','local.js','recognition.js','icon.svg','sw.js']);
 const server=http.createServer(async(req,res)=>{try{
   const origin=env.APP_ORIGIN||'http://localhost',url=new URL(req.url,origin);
   if(url.pathname.startsWith('/api/')){let size=0;const chunks=[];for await(const c of req){size+=c.length;if(size>5*1024*1024){res.writeHead(413);res.end();return;}chunks.push(c);}
     const r=await api(new Request(url,{method:req.method,headers:req.headers,body:['GET','HEAD'].includes(req.method)?undefined:Buffer.concat(chunks)}));res.writeHead(r.status,Object.fromEntries(r.headers));res.end(Buffer.from(await r.arrayBuffer()));return;}
   const path=decodeURIComponent(url.pathname).replace(/^\//,'')||'index.html';
   if(args.includes('--qa')&&['qa-ui.html','qa-ui.js'].includes(path)){const bytes=await readFile(new URL('../tests/'+path,import.meta.url));res.writeHead(200,{'content-type':types[path.split('.').at(-1)],'cache-control':'no-store'});res.end(bytes);return;}
-  if(!assets.has(path)&&!/^ocr-assets\/[\w.-]+$/.test(path)){res.writeHead(404);res.end();return;}
+  if(!assets.has(path)){res.writeHead(404);res.end();return;}
   const bytes=await readFile(resolve(root,path));res.writeHead(200,{'content-type':types[path.split('.').at(-1)]||'application/octet-stream','x-content-type-options':'nosniff','referrer-policy':'same-origin','cache-control':'no-cache','content-security-policy':"default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self'; img-src 'self' blob: data:; connect-src 'self'; worker-src 'self' blob:; frame-ancestors 'self'; base-uri 'self'; form-action 'self'"});res.end(bytes);
 }catch{res.writeHead(503,{'content-type':'text/plain; charset=utf-8'});res.end('서비스 연결을 확인해 주세요.');}});
 let ticking=false;const timer=setInterval(async()=>{if(!service||ticking)return;ticking=true;try{await service.tick();}catch{console.error('worker_tick_failed');}finally{ticking=false;}},1000);
