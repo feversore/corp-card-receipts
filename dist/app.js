@@ -1,10 +1,11 @@
-import {categories,id,changeCard,currentDay,activeMonth,monthOf,amount,sum,example,freshReceipt,fieldIssue,saveReceipt,acceptBatch,writeBatch,verifyBatch} from './model.js';
+import {removeCaptureReceipt,id,changeCard,currentDay,activeMonth,monthOf,amount,sum,example,freshReceipt,fieldIssue,saveReceipt,acceptBatch,writeBatch,verifyBatch} from './model.js';
 import {getState,update,getPhoto} from './storage.js';
 import * as view from './views.js';
 
 const $ = selector => document.querySelector(selector);
 let owner = localStorage.getItem('receiptDemoProfile'), state, screen='setup', month, session, selected;
-let stream, photoUrl, requestingCamera=false, renderVersion=0;
+let stream, photoUrl, renderVersion=0;
+let uploadedIds;
 const channel = typeof BroadcastChannel==='function' ? new BroadcastChannel('receipt.demo.refresh') : null;
 const notice = message => { $('#notice').textContent=message; };
 const report = error => { $('#error').textContent=error?.message || '저장하지 못했습니다. 다시 시도해 주세요.'; };
@@ -25,8 +26,16 @@ function render(focus=true) {
   if(screen==='detail' && (!r || !['review','pending'].includes(r.status) || r.locked)) screen='history';
   if(screen==='setup') main.innerHTML=view.setup(state);
   if(screen==='home') main.innerHTML=view.home(state);
-  if(screen==='history') main.innerHTML=view.history(state,month);
-  if(screen==='capture') {main.innerHTML=view.capture(session,state);if(session.mode==='camera') $('#shot-label').textContent='영수증 촬영';}
+  if(screen==='history') {
+    if(uploadedIds) {
+      const dates=state.receipts.filter(row=>uploadedIds.has(row.id)).map(monthOf);
+      const current=activeMonth(currentDay(state));
+      month=dates.includes(current)?current:dates.reverse().find(date=>date!=='unknown') || 'unknown';
+      if(month!=='unknown') uploadedIds=null;
+    }
+    main.innerHTML=view.history(state,month);
+  }
+  if(screen==='capture') {main.innerHTML=view.capture(session,state);refreshGallery();}
   if(screen==='detail') {
     main.innerHTML=view.detail(state,r);
     if(!r.sample) getPhoto(owner,r.id).then(blob=>{
@@ -38,7 +47,12 @@ function render(focus=true) {
   if(focus) {main.querySelector('h1').focus({preventScroll:true});window.scrollTo(0,0);}
 }
 function go(next) {
-  stopCamera(); session=next==='capture'?session:null;
+  stopCamera();
+  if(next!=='history') uploadedIds=null;
+  if(session && next!=='capture') {
+    for(const url of session.urls.values()) URL.revokeObjectURL(url);
+    session=null;
+  }
   $('#error').textContent=''; notice(''); screen=next; render();
 }
 function setError(form,name,text) {
@@ -102,42 +116,91 @@ function editable(s,rid) {
   return row;
 }
 async function sampleShot() {
-  const c=session, who=owner, category=c.category, variant=c.variant;
+  const c=session, who=owner;
   const {value}=await mutate(who,s=>{
-    const row=example(s,category,variant);
-    return {row,saved:saveReceipt(s,row)};
+    const row=example(s,c.category);
+    row.captureId=c.id;
+    return saveReceipt(s,row);
   });
-  if(session!==c || owner!==who) return;
-  counted(c,value.saved.added?1:0);
-  if(!value.saved.added) notice('같은 영수증이 이미 있습니다. 기존 내역을 유지했습니다.');
+  if(session===c && owner===who) {
+    refreshGallery();
+    notice(value.added?'영수증을 추가했습니다.':'같은 영수증이 이미 있습니다.');
+  }
 }
-function counted(c,n) {
-  if(session!==c || !c) return;
-  c.count+=n;$('#count').textContent=c.count+'장';
-  notice(categories[c.category]+' · 이번에 추가한 영수증 '+c.count+'장');
+function refreshGallery() {
+  if(screen!=='capture' || !session) return;
+  const rows=state.receipts.filter(r=>r.captureId===session.id);
+  const gallery=$('#gallery');
+  const focused=gallery.contains(document.activeElement)?document.activeElement.dataset.id:null;
+  gallery.innerHTML=rows.map((row,i)=>view.thumbnail(row,session.urls.get(row.id),i+1)).join('');
+  $('[data-act="finish-capture"]').disabled=rows.length===0 || session.saving>0;
+  if(focused) {
+    const next=Array.from(gallery.querySelectorAll('button')).find(b=>b.dataset.id===focused);
+    (next || gallery.querySelector('button') || $('[data-act="shoot"]')).focus({preventScroll:true});
+  }
 }
-async function openCamera() {
-  if(requestingCamera || stream) return;
-  session.mode='camera';$('#shot-label').textContent='영수증 촬영';
+async function captureInput(c,operation) {
+  c.saving++;
+  $('[data-act="finish-capture"]').disabled=true;
+  try {await operation();}
+  finally {
+    c.saving--;
+    if(session===c) refreshGallery();
+  }
+}
+async function deletePhoto(receiptId) {
   const c=session;
-  if(!navigator.mediaDevices?.getUserMedia) {$('#native-camera').click();return;}
-  requestingCamera=true;
+  if(!c) return;
+  const {value}=await mutate(owner,(s,photos)=>{
+    const removed=removeCaptureReceipt(s,c.id,receiptId);
+    for(const rid of removed) photos.delete([s.owner,rid]);
+    return removed;
+  });
+  if(session!==c) return;
+  for(const rid of value) {
+    const url=c.urls.get(rid);
+    if(url) URL.revokeObjectURL(url);
+    c.urls.delete(rid);
+  }
+  refreshGallery();
+  notice(value.length?'영수증을 삭제했습니다.':'현재 상태에서는 삭제할 수 없습니다.');
+}
+async function openCamera(fromShutter=false) {
+  const c=session;
+  if(c.opening || stream) return;
+  if(!navigator.mediaDevices?.getUserMedia) {
+    $('#frame').textContent='촬영 버튼을 눌러 카메라를 여세요.';
+    if(fromShutter) $('#native-camera').click();
+    return;
+  }
+  c.opening=true;
   try {
-    const media=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'}},audio:false});
+    const media=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1920},height:{ideal:1920}},audio:false});
     if(session!==c){media.getTracks().forEach(t=>t.stop());return;}
     stream=media;const video=document.createElement('video');
     video.muted=true;video.autoplay=true;video.playsInline=true;video.srcObject=media;video.setAttribute('aria-label','후면 카메라 미리보기');
-    $('#frame').replaceChildren(video);await video.play();$('#shot-label').textContent='영수증 촬영';
+    $('#frame').replaceChildren(video);await video.play();
+    if(session!==c) return;
     notice('카메라가 준비되었습니다.');
-  } catch { if(session===c){stopCamera();notice('카메라를 열 수 없습니다. 사진에서 선택을 이용해 주세요.');} }
-  finally {requestingCamera=false;}
+  } catch {
+    if(session===c) {
+      stopCamera();
+      c.nativeOnly=true;
+      $('#frame').innerHTML='<span class="camera-message">촬영 버튼으로 기기 카메라를 열거나<br>왼쪽에서 사진을 선택해 주세요.</span>';
+    }
+  }
+  finally {c.opening=false;}
 }
 async function shot() {
-  if(!stream) return session.mode==='camera'?openCamera():sampleShot();
+  if(session.nativeOnly) return $('#native-camera').click();
+  if(!stream) return session.mode==='camera'?openCamera(true):sampleShot();
   const v=$('#frame video'),c=session,who=owner;
   if(!v?.videoWidth) throw Error('카메라를 준비하고 있습니다.');
-  const canvas=document.createElement('canvas');canvas.width=v.videoWidth;canvas.height=v.videoHeight;
-  canvas.getContext('2d').drawImage(v,0,0);
+  // Save the same centered 4:5 area that object-fit:cover displays.
+  const w=Math.min(v.videoWidth,v.videoHeight*4/5), h=w*5/4;
+  const canvas=document.createElement('canvas');
+  canvas.width=Math.round(w);canvas.height=Math.round(h);
+  canvas.getContext('2d').drawImage(v,(v.videoWidth-w)/2,(v.videoHeight-h)/2,w,h,0,0,canvas.width,canvas.height);
   const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/jpeg',.94));
   if(!blob) throw Error('촬영한 사진을 읽지 못했습니다.');
   await addFiles([blob],who,c.category,c);
@@ -152,13 +215,17 @@ async function addFiles(files,who,category,c,rid=null) {
     const hash=await digest(file);
     const {value}=await mutate(who,(s,photos)=>{
       const old=rid && editable(s,rid);
-      const row={...freshReceipt(s,category), id:rid||id(), created:old?.created||new Date().toISOString(), hash,scan:'reading'};
+      const row={...freshReceipt(s,category), id:rid||id(), created:old?.created||new Date().toISOString(), hash,scan:'reading',captureId:c?.id};
       const saved=saveReceipt(s,row);
       if(saved.id===row.id) photos.put(file,[who,row.id]);
       if(rid && saved.id!==rid) photos.delete([who,rid]);
       return saved;
     });
-    if(value.added) counted(c,1);
+    if(value.added && c && session===c && owner===who) {
+      c.urls.set(value.id,URL.createObjectURL(file));
+      refreshGallery();
+      notice('영수증을 추가했습니다.');
+    }
     if(!value.added && !rid && owner===who) notice('같은 사진이 이미 있습니다. 기존 내역을 유지했습니다.');
     if(value.added || (rid && rid===value.id)) queueRecognition(who,value.id,hash,file);
   }
@@ -179,6 +246,13 @@ function queueRecognition(who,rid,hash,photo) {
       return result;
     });
     if(owner===who && value) {
+      if(value.id!==rid && uploadedIds?.delete(rid)) uploadedIds.add(value.id);
+      if(screen==='capture' && value.id!==rid) {
+        const url=session.urls.get(rid);
+        if(url) URL.revokeObjectURL(url);
+        session.urls.delete(rid);
+        refreshGallery();
+      }
       if(screen==='history') render(false);
       notice('영수증 인식이 끝났습니다. 내 영수증에서 결과를 확인하세요.');
     }
@@ -235,11 +309,19 @@ async function act(button) {
   if(a==='settings') return go('setup');
   if(a==='home') return go('home');
   if(a==='history'){if(screen==='home') month=activeMonth(currentDay(state));return go('history');}
-  if(a==='unknown'){month='unknown';return go('history');}
-  if(a.startsWith('open-')){session={category:a.slice(5),count:0,variant:'standard',mode:state.captureMode||'example'};go('capture');if(session.mode==='camera') await openCamera();return;}
-  if(a==='sample-mode'){stopCamera();session.mode='example';render();return;}
-  if(a==='shoot') return shot();
-  if(a==='camera') return openCamera();
+  if(a==='unknown'){uploadedIds=null;month='unknown';return go('history');}
+  if(a.startsWith('open-')){
+    session={id:id(),category:a.slice(5),urls:new Map(),saving:0,mode:state.captureMode||'example'};
+    go('capture');if(session.mode==='camera') await openCamera();return;
+  }
+  if(a==='shoot') return captureInput(session,shot);
+  if(a==='finish-capture') {
+    const rows=state.receipts.filter(row=>row.captureId===session.id);
+    if(session.saving || !rows.length) return;
+    uploadedIds=new Set(rows.map(row=>row.id));
+    return go('history');
+  }
+  if(a==='delete-photo') return captureInput(session,()=>deletePhoto(button.dataset.id));
   if(a==='album') {$('#album').click();return;}
   if(a==='detail'){selected=button.dataset.id;return go('detail');}
   if(a==='send') return submitBatch(button);
@@ -262,19 +344,23 @@ document.addEventListener('input',e=>{
 });
 document.addEventListener('change',e=>{
   const input=e.target;
-  if(input.id==='month'){month=input.value;render(false);$('#month').focus();notice('사용월을 변경했습니다.');}
-  if(input.id==='variant') session.variant=input.value;
+  if(input.id==='month'){uploadedIds=null;month=input.value;render(false);$('#month').focus();notice('사용월을 변경했습니다.');}
   if(input.type==='file' && input.files.length){
     const replace=['replacement','retake'].includes(input.id), row=replace && state.receipts.find(r=>r.id===selected);
     const files=Array.from(input.files);input.value='';
-    addFiles(files,owner,row?.category||session.category,session,replace?selected:null).catch(report);
+    if(replace) addFiles(files,owner,row.category,null,selected).catch(report);
+    else {
+      const c=session;
+      captureInput(c,()=>addFiles(files,owner,c.category,c)).catch(report);
+    }
   }
 });
 channel?.addEventListener('message',async e=>{
   const who=owner;if(!who || e.data!==who) return;
   const fresh=await getState(who);
   if(owner!==who) return;
-  state=fresh;if(screen==='home' || screen==='history') render(false);
+  state=fresh;if(screen==='capture') refreshGallery();
+  if(screen==='home' || screen==='history') render(false);
 });
 window.addEventListener('pagehide',stopCamera);
 start().catch(report);

@@ -41,12 +41,23 @@ export function slip(shop,total,date) {
 }
 export function capture(c,s) {
   const [shop,total]=({meet:['오후 커피',8500],lunch:['느티나무 식당',11000],night:['소담 키친',13500]})[c.category];
+  const camera=c.mode==='camera';
+  const preview=camera?'<span class="camera-message" role="status">카메라 연결 중…</span>':slip(shop,total,activeMonth(currentDay(s))+'-12');
   return '<div class="section-title">'+glyph(c.category)+heading(categories[c.category]+' 촬영')+'</div><p class="sub">영수증 한 장을 틀 안에 맞춰 주세요.</p>'+
-  '<div class="frame" id="frame">'+slip(shop,total,activeMonth(currentDay(s))+'-12')+'</div><div class="count spread"><span>이번에 추가한 영수증</span><strong id="count">'+c.count+'장</strong></div>'+
-  '<div class="stack">'+btn('shoot',icon('camera')+'<span id="shot-label">예시 영수증 촬영</span>','primary')+btn('album','사진에서 선택')+btn('home','촬영 마치기','quiet')+
-  '<details><summary>촬영 방식과 예시 거래</summary><div class="stack">'+btn('camera','휴대폰 카메라 열기')+btn('sample-mode','예시 촬영으로 전환')+
-  '<label>예시 거래 선택<select id="variant">'+[['standard','일반 거래'],['blur','금액이 흐린 거래'],['next','다음 달 거래']].map(([k,n])=>pick(k,n,c.variant)).join('')+'</select></label></div></details></div>'+
-  '<input type="file" id="album" accept="image/*" multiple hidden><input type="file" id="native-camera" accept="image/*" capture="environment" hidden>';
+    '<div class="camera"><div class="frame" id="frame">'+preview+'</div><div class="camera-controls">'+
+    btn('album',icon('photos')+'<span>사진에서 선택</span>','album-control')+
+    btn('shoot','<span class="sr">'+(camera?'영수증 촬영':'예시 영수증 촬영')+'</span>','shutter')+
+    '</div></div><ul id="gallery" aria-label="이번 촬영 영수증"></ul>'+
+    btn('finish-capture','영수증 업로드 완료','primary','disabled')+
+    '<input type="file" id="album" accept="image/*" multiple hidden><input type="file" id="native-camera" accept="image/*" capture="environment" hidden>';
+}
+export function thumbnail(row,url,position) {
+  const label=position+'번째 영수증';
+  const preview=row.sample?'<div class="mini-slip"><b>'+esc(row.originalMerchant)+'</b><i></i><i></i><strong>'+amount(row.originalTotal)+'</strong></div>':
+    '<img src="'+esc(url)+'" alt="'+label+'" decoding="async">';
+  const locked=row.locked || ['processing','done'].includes(row.status);
+  const remove=locked?'':btn('delete-photo','<span aria-hidden="true">×</span>','delete-photo','data-id="'+esc(row.id)+'" aria-label="'+label+' 삭제"');
+  return '<li class="receipt-thumb">'+preview+remove+'</li>';
 }
 function record(r) {
   if (r.status==='processing') {

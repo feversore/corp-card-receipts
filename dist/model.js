@@ -107,6 +107,18 @@ export function saveReceipt(state, row) {
   else state.receipts.push(row);
   return { added: !old, id: row.id, status: row.status };
 }
+// A capture thumbnail only owns the receipt created by this capture session.
+export function removeCaptureReceipt(state, captureId, receiptId) {
+  const row=state.receipts.find(r=>r.id===receiptId && r.owner===state.owner && r.captureId===captureId);
+  if (!captureId || !row || row.locked || ['processing','done'].includes(row.status)) return [];
+  const removed=[receiptId];
+  state.receipts=state.receipts.filter(r=>r.id!==receiptId);
+  for (const candidate of state.receipts.filter(r=>r.match===receiptId && r.status==='review' && !r.locked)) {
+    const result=saveReceipt(state,{...candidate});
+    if(result.id!==candidate.id) removed.push(candidate.id);
+  }
+  return removed;
+}
 export function changeCard(state, first, last) {
   if (![first,last].every(v => /^\d{4}$/.test(v))) throw Error('앞·뒤 네 자리를 숫자로 입력해 주세요.');
   if (state.first === first && state.last === last) return;

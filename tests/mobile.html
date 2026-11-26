@@ -44,19 +44,38 @@ try{
  let doc=await boot(frame);
  let q=s=>doc.querySelector(s);
  const click=text=>find(doc,text).click();
+ const thumbs=()=>doc.querySelectorAll('.receipt-thumb').length;
  const home=()=>until(()=>q('.category-list'));
  const history=async()=>{q('[data-act=history]').click();await until(()=>q('#month'));};
  value(doc,'[name=last]','04');click('예시 계정으로 시작');await until(()=>q('[aria-invalid=true]'));
  value(doc,'[name=last]','0456');click('예시 계정으로 시작');await home();fits(doc);
  for(const [label,count] of [['일반회의비',2],['중식대',3],['야근식대',1]]){
    click(label+' 촬영');fits(doc);
-   for(let i=1;i<=count;i++){click('예시 영수증 촬영');await until(()=>q('#count').textContent===i+'장');}
-   click('촬영 마치기');await home();
+   if(q('#count') || q('#variant') || !q('[data-act=finish-capture]').disabled)throw Error('빈 촬영 화면');
+   for(let i=1;i<=count;i++){click('예시 영수증 촬영');await until(()=>thumbs()===i);}
+   click('예시 영수증 촬영');await until(()=>thumbs()===count+1);
+   q('.delete-photo').click();await until(()=>thumbs()===count);
+   click('영수증 업로드 완료');await until(()=>q('#month'));
+   if(q('h1').textContent!=='내 영수증' || q('[data-act=send]').disabled)throw Error('업로드 후 월별 등록 화면');
+   click('촬영 홈');await home();
  }
  log('PASS  초기 설정, 3개 항목 연속 촬영');
- click('야근식대 촬영');value(doc,'#variant','blur');click('예시 영수증 촬영');await until(()=>q('#count').textContent==='1장');
- value(doc,'#variant','next');click('예시 영수증 촬영');await until(()=>q('#count').textContent==='2장');
- click('촬영 마치기');await history();
+ // Install two edge-case fixtures directly in the isolated test database.
+ const {example,saveReceipt}=await import(new URL('model.js',appRoot));
+ const testDb=await new Promise((resolve,reject)=>{
+   const req=indexedDB.open(run+'corp-card-receipts.demo');
+   req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error);
+ });
+ await new Promise((resolve,reject)=>{
+   const tx=testDb.transaction('profiles','readwrite'),store=tx.objectStore('profiles');
+   const req=store.get('demo-a');
+   req.onsuccess=()=>{const profile=req.result;
+     for(const variant of ['blur','next']) saveReceipt(profile,example(profile,'night',variant));
+     store.put(profile,'demo-a');
+   };
+   tx.oncomplete=resolve;tx.onabort=()=>reject(tx.error);
+ });
+ doc=await boot(frame);await home();await history();
  if(q('.sum').textContent!=='63,500원')throw Error('선택 월 합계');
  value(doc,'#month','2026-12');if(!q('[data-act=send]').disabled || q('.sum').textContent!=='13,500원')throw Error('다음 달 분리');
  value(doc,'#month','2026-11');
@@ -98,14 +117,38 @@ try{
  click('촬영 홈');click('설정');if(q('[name=last]').value!=='0456')throw Error('선행 0');
  click('다른 예시 계정으로 전환');value(doc,'[name=owner]','demo-b');click('예시 계정으로 시작');await home();await history();
  if(q('.record'))throw Error('직원 간 이력 혼합');log('PASS  금액 확인 후 등록 대기, 직원 격리, 카드 0456 유지');
- click('촬영 홈');click('중식대 촬영');
+ click('촬영 홈');click('설정');value(doc,'[name=captureMode]','camera');click('설정 저장');await home();
+ // Exercise the actual video/canvas path using a generated stream in the test frame.
+ const fixtureCanvas=doc.createElement('canvas');fixtureCanvas.width=640;fixtureCanvas.height=480;
+ const ctx=fixtureCanvas.getContext('2d');ctx.fillStyle='#eee';ctx.fillRect(0,0,640,480);
+ const tracks=fixtureCanvas.captureStream(10);let constraints;
+ Object.defineProperty(doc.defaultView.navigator.mediaDevices,'getUserMedia',{configurable:true,value:async opts=>{constraints=opts;return tracks;}});
+ click('중식대 촬영');
+ const ticker=setInterval(()=>ctx.fillRect(0,0,2,2),80);
+ try {
+   await until(()=>q('#frame video')?.videoWidth>0);
+   if(constraints.video.facingMode.ideal!=='environment')throw Error('후면 카메라 요청');
+   const box=q('#frame').getBoundingClientRect(), shutter=q('.shutter').getBoundingClientRect(), album=q('.album-control').getBoundingClientRect();
+   if(Math.abs(box.width/box.height-0.8)>0.01 || Math.abs(shutter.x+shutter.width/2-box.x-box.width/2)>1 || album.right>shutter.left)throw Error('4:5 프레임 또는 조작부 위치');
+   click('영수증 촬영');await until(()=>q('.receipt-thumb img')?.naturalWidth);
+   const thumb=q('.receipt-thumb img');if(thumb.naturalWidth*5!==thumb.naturalHeight*4)throw Error('저장된 사진 비율');
+ } finally {clearInterval(ticker);}
+ log('PASS  카메라 영상의 4:5 촬영·저장, 좌측 사진 선택과 중앙 셔터');
  const sample=await photo(doc);const transfer=new DataTransfer();transfer.items.add(sample);transfer.items.add(sample);
  q('#album').files=transfer.files;q('#album').dispatchEvent(new Event('change',{bubbles:true}));
- await until(()=>q('#count').textContent==='1장');await until(()=>q('#notice').textContent.includes('같은 사진'));
+ await until(()=>thumbs()===2);
+ await until(()=>!q('[data-act=finish-capture]').disabled);
+ const firstId=q('.delete-photo').dataset.id;
+ q('.delete-photo').click();await until(()=>thumbs()===1);
+ const removedPhoto=await new Promise(resolve=>{const req=testDb.transaction('photos').objectStore('photos').get(['demo-b',firstId]);req.onsuccess=()=>resolve(req.result);});
+ if(removedPhoto!==undefined || q('.delete-photo').dataset.id===firstId)throw Error('개별 원본 삭제');
+ if(getComputedStyle(q('#gallery')).display!=='grid' || q('#gallery').compareDocumentPosition(q('[data-act=finish-capture]'))!==Node.DOCUMENT_POSITION_FOLLOWING) throw Error('갤러리·등록완료 순서');
  log('PASS  앨범 다중 선택, 동일 사진 한 건 보관');
- await until(()=>/인식이 끝|자동 판독을 마치지/.test(q('#notice').textContent),100000);
- const recognized=q('#notice').textContent.includes('인식이 끝');
- click('촬영 마치기');await history();
+ click('영수증 업로드 완료');await until(()=>q('#month'));
+ if(q('h1').textContent!=='내 영수증' || !q('.record'))throw Error('업로드 직후 내 영수증 표시');
+ await until(()=>!q('.record .state')?.textContent.includes('인식 중'),180000);
+ const recognized=q('#month').value==='2026-11';
+ if(tracks.getVideoTracks()[0].readyState!=='ended')throw Error('카메라 종료');
  if(q('[data-act=unknown]') && !q('.record'))q('[data-act=unknown]').click();
  log((recognized?'OCR 엔진 실행 완료  ':'OCR 자료 로드 또는 인식 실패  ')+q('.record')?.textContent);
  if(!recognized || !q('.record')?.textContent.includes('11,000원')) throw Error('합성 한글 사진의 금액 인식 미검증');
