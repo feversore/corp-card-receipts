@@ -1,0 +1,100 @@
+<!doctype html><html lang="ko"><meta charset="utf-8"><title>모바일 인수 시험</title>
+<h1>모바일 인수 시험</h1><pre id="log" role="status"></pre>
+<iframe id="device" title="320px 시험 화면" style="width:320px;height:640px"></iframe>
+<script type="module">
+const log=msg=>document.querySelector('#log').textContent+=msg+'\n';
+const frame=document.querySelector('#device');
+const run=crypto.randomUUID();
+
+const pause=()=>new Promise(r=>setTimeout(r,20));
+async function until(test,ms=5000){const end=Date.now()+ms;while(!test()){if(Date.now()>end)throw Error('기대 결과 시간 초과: '+test);await pause();}}
+const appRoot=new URL(location.pathname.endsWith('/tests/mobile.html')?'../dist/':'./',location.href);
+const source=await (await fetch(new URL('index.html',appRoot))).text();
+async function boot(target){
+  // Use a unique database and a test-only account key across these two frames.
+  const inject='<base href="'+appRoot+'"><script>'+
+    'const open=indexedDB.open.bind(indexedDB); indexedDB.open=(name,...args)=>open('+JSON.stringify(run)+'+name,...args);'+
+    'const key='+JSON.stringify(run)+';Object.defineProperty(window,"localStorage",{value:{getItem:n=>sessionStorage.getItem(key+n),setItem:(n,v)=>sessionStorage.setItem(key+n,v),removeItem:n=>sessionStorage.removeItem(key+n)}});<\/script>';
+  const oldDocument=target.contentDocument;
+  target.srcdoc=source.replace('<head>','<head>'+inject);
+  await until(()=>target.contentDocument!==oldDocument);
+  await until(()=>target.contentDocument?.querySelector('h1[tabindex]'));
+  return target.contentDocument;
+}
+function find(doc,text){
+ const matches=[...doc.querySelectorAll('button')].filter(b=>b.textContent.trim()===text);if(!matches.length)throw Error('버튼 없음: '+text);return matches[0];
+}
+function value(doc,selector,v){
+ const e=doc.querySelector(selector); e.value=v;e.dispatchEvent(new Event('input',{bubbles:true}));e.dispatchEvent(new Event('change',{bubbles:true}));
+}
+function fits(doc){
+ if(doc.documentElement.scrollWidth>doc.documentElement.clientWidth) throw Error('가로 넘침: '+doc.title+' '+doc.documentElement.scrollWidth);
+ for(const e of doc.querySelectorAll('button,select,input,summary')){
+   const b=e.getBoundingClientRect();if(b.width && b.height && (b.width<43.99||b.height<43.99)) throw Error('터치 크기: '+e.textContent);
+ }
+}
+async function photo(doc) {
+ const canvas=doc.createElement('canvas');canvas.width=1120;canvas.height=900;
+ const ctx=canvas.getContext('2d');ctx.fillStyle='white';ctx.fillRect(0,0,1120,900);ctx.fillStyle='black';ctx.font='42px sans-serif';
+ const lines=['상호: 느티나무 식당','사업자등록번호: 000-00-00102','카드번호: 4518-****-****-3769','승인일시: 2026-11-25 12:30:42','승인번호: 12345678','공급가액: 10,000','부가세: 1,000','합계: 11,000원'];
+ lines.forEach((l,i)=>ctx.fillText(l,42,76+i*100));
+ return new File([await new Promise(r=>canvas.toBlob(r,'image/png'))],'sample.png',{type:'image/png'});
+}
+try{
+ let doc=await boot(frame);
+ let q=s=>doc.querySelector(s);
+ const click=text=>find(doc,text).click();
+ const home=()=>until(()=>q('.category-list'));
+ const history=async()=>{q('[data-act=history]').click();await until(()=>q('#month'));};
+ value(doc,'[name=last]','04');click('예시 계정으로 시작');await until(()=>q('[aria-invalid=true]'));
+ value(doc,'[name=last]','0456');click('예시 계정으로 시작');await home();fits(doc);
+ for(const [label,count] of [['일반회의비',2],['중식대',3],['야근식대',1]]){
+   click(label+' 촬영');fits(doc);
+   for(let i=1;i<=count;i++){click('예시 영수증 촬영');await until(()=>q('#count').textContent===i+'장');}
+   click('촬영 마치기');await home();
+ }
+ log('PASS  초기 설정, 3개 항목 연속 촬영');
+ click('야근식대 촬영');value(doc,'#variant','blur');click('예시 영수증 촬영');await until(()=>q('#count').textContent==='1장');
+ value(doc,'#variant','next');click('예시 영수증 촬영');await until(()=>q('#count').textContent==='2장');
+ click('촬영 마치기');await history();
+ if(q('.sum').textContent!=='63,500원')throw Error('선택 월 합계');
+ value(doc,'#month','2026-12');if(!q('[data-act=send]').disabled || q('.sum').textContent!=='13,500원')throw Error('다음 달 분리');
+ value(doc,'#month','2026-11');
+ doc.querySelector('[aria-label="느티나무 식당 내역 수정"]').click();
+ value(doc,'[name=category]','night');click('확인한 내역 저장');await until(()=>q('#month'));fits(doc);
+ doc.documentElement.style.fontSize='200%';fits(doc);doc.documentElement.style.fontSize='';
+ log('PASS  월별 합계·기한, 확인 필요 제외, 분류 수정, 320px/200%');
+ const mirror=document.createElement('iframe');mirror.style.width='320px';document.body.append(mirror);
+ const second=await boot(mirror);await until(()=>second.querySelector('.category-list'));
+ second.querySelector('[data-act=history]').click();
+ q('[data-act=send]').click();second.querySelector('[data-act=send]').click();
+ await until(()=>q('.result')?.textContent.includes('6건 · 63,500원 등록 완료'));
+ if(doc.querySelectorAll('.record .state').length!==7)throw Error('등록 건수');
+ doc=await boot(frame);await home();await history();
+ if(!q('.result').textContent.includes('6건 · 63,500원') || !q('[data-act=send]').disabled)throw Error('재접속 이력');
+ const done=[...doc.querySelectorAll('.record')].filter(e=>e.textContent.includes('등록 완료'));
+ if(done.length!==6 || done.filter(e=>e.textContent.includes('야근식대')).length!==2)throw Error('등록 분류 수');
+ log('PASS  두 화면 동시 등록, 6개 행·63,500원, 새로고침 후 이력');
+ doc.querySelector('[aria-label="소담 키친 금액 확인"]').click();value(doc,'[name=total]','13500');click('확인한 내역 저장');await until(()=>q('.sum')?.textContent==='13,500원');
+ click('촬영 홈');click('설정');if(q('[name=last]').value!=='0456')throw Error('선행 0');
+ click('다른 예시 계정으로 전환');value(doc,'[name=owner]','demo-b');click('예시 계정으로 시작');await home();await history();
+ if(q('.record'))throw Error('직원 간 이력 혼합');log('PASS  금액 확인 후 등록 대기, 직원 격리, 카드 0456 유지');
+ click('촬영 홈');click('중식대 촬영');
+ const sample=await photo(doc);const transfer=new DataTransfer();transfer.items.add(sample);transfer.items.add(sample);
+ q('#album').files=transfer.files;q('#album').dispatchEvent(new Event('change',{bubbles:true}));
+ await until(()=>q('#count').textContent==='1장');await until(()=>q('#notice').textContent.includes('같은 사진'));
+ log('PASS  앨범 다중 선택, 동일 사진 한 건 보관');
+ await until(()=>/인식이 끝|자동 판독을 마치지/.test(q('#notice').textContent),100000);
+ const recognized=q('#notice').textContent.includes('인식이 끝');
+ click('촬영 마치기');await history();
+ if(q('[data-act=unknown]') && !q('.record'))q('[data-act=unknown]').click();
+ log((recognized?'OCR 엔진 실행 완료  ':'OCR 자료 로드 또는 인식 실패  ')+q('.record')?.textContent);
+ if(!recognized || !q('.record')?.textContent.includes('11,000원')) throw Error('합성 한글 사진의 금액 인식 미검증');
+ const edit=q('.record [data-act=detail]');if(!edit)throw Error('원본 대조 화면 없음');edit.click();
+ if(q('[name=first]').value!=='4518' || q('[name=business]').value!=='0000000102' || q('[name=date]').value!=='2026-11-25') throw Error('카드 앞자리 또는 사용일·사업자번호 인식 불일치');
+ if(!q('#original'))throw Error('대조할 원본 사진 없음');
+ if(!q('[name=vat]').value)value(doc,'[name=vat]','1000');
+ click('확인한 내역 저장');await until(()=>q('.sum')?.textContent==='11,000원');
+ log('PASS  합성 한글 사진 → 11,000원, 앞 4518, 사업자번호, 사용일, 확인 후 등록 대기');
+}catch(error){log('FAIL  '+error.message);}
+</script></html>

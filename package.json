@@ -1,0 +1,14 @@
+{
+  "name": "corp-card-receipts",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test tests/*.test.js",
+    "build": "node scripts/prepare-ocr.mjs"
+  },
+  "dependencies": {
+    "tesseract.js": "7.0.0",
+    "tesseract.js-core": "7.0.0",
+    "@tesseract.js-data/kor": "1.0.0"
+  }
+}
