@@ -4,11 +4,16 @@
   "type": "module",
   "scripts": {
     "test": "node --test tests/*.test.js",
-    "build": "node scripts/prepare-ocr.mjs"
+    "build": "node scripts/build.mjs",
+    "start": "node server/index.js",
+    "dev": "node server/index.js --qa",
+    "check": "node scripts/check.mjs"
   },
   "dependencies": {
     "tesseract.js": "7.0.0",
     "tesseract.js-core": "7.0.0",
-    "@tesseract.js-data/kor": "1.0.0"
-  }
+    "@tesseract.js-data/kor": "1.0.0",
+    "playwright": "1.65.1"
+  },
+  "engines": {"node": ">=24.0.0"}
 }

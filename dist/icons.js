@@ -9,5 +9,10 @@ const paths={
  clock:'<circle cx="12" cy="12" r="8.2"/><path d="M12 7v5l3.2 1.7"/>', alert:'<path d="m12 3 9 17H3L12 3zM12 9v4m0 3v.1"/>', check:'<circle cx="12" cy="12" r="8.6"/><path d="m7.8 12 2.8 2.9 5.7-6"/>',
  layers:'<path d="M5 5h13v13H5zM8.5 21h13V8"/>', photos:'<rect x="3" y="4.5" width="18" height="15" rx="2"/><circle cx="8" cy="9" r="1.2"/><path d="m4 17 5-5 4 3 3.5-4 4 4"/>'
 };
-export const icon=n=>'<svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">'+paths[n]+'</svg>';
+let sequence=0;
+export const icon=n=>{
+  const colors={lunch:['#eea22d','#c66009'],meet:['#4787ee','#3947b2'],night:['#aa6cdd','#6c25b4']}[n],id='icon-gradient-'+(++sequence);
+  const defs=colors?'<defs><linearGradient id="'+id+'" x2="0" y2="1"><stop stop-color="'+colors[0]+'"/><stop offset="1" stop-color="'+colors[1]+'"/></linearGradient></defs>':'';
+  return '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">'+defs+'<g'+(colors?' stroke="url(#'+id+')"':'')+'>'+paths[n]+'</g></svg>';
+};
 

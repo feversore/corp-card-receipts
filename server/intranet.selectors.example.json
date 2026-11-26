@@ -1,0 +1,23 @@
+{
+  "verified": false,
+  "identity": {"selector": null, "attribute": null},
+  "claimant": {"selector": null},
+  "expense": {
+    "verified": false,
+    "navigation": [{"frame": null, "selector": null}, {"frame": null, "selector": null}],
+    "frame": null,
+    "budget": null,
+    "month": null,
+    "department": null,
+    "scope": null,
+    "rows": null,
+    "rowKeyAttribute": null,
+    "add": null,
+    "save": null,
+    "saveConfirmationText": null,
+    "saveSettled": null,
+    "grandTotal": null,
+    "calendar": {"open": null, "year": null, "month": null, "day": null},
+    "fields": {"date": null,"category": null,"business": null,"merchant": null,"total": null,"usage": null,"net": null,"vat": null,"card": null,"claimant": null}
+  }
+}
