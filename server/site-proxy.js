@@ -5,6 +5,12 @@ export default {async fetch(request,env){
     const subject=request.headers.get('oai-authenticated-user-id');
     const out=(body,status)=>new Response(JSON.stringify(body),{status,headers:{'content-type':'application/json','cache-control':'no-store'}});
     if(!subject)return out({code:'AUTH',message:'사이트에 로그인해 주세요.'},401);
+    if(env.OPENAI_API_KEY && url.pathname==='/api/config' && request.method==='GET')
+      return out({configured:Boolean(env.RECEIPT_SERVER_URL&&env.RECEIPT_GATEWAY_KEY),ocr:'openai'},200);
+    if(env.OPENAI_API_KEY && url.pathname==='/api/recognitions' && request.method==='POST'){
+      if(request.headers.get('origin')!==url.origin)return out({code:'ORIGIN',message:'요청 주소를 확인해 주세요.'},403);
+      return recognizeOpenAI(request,env.OPENAI_API_KEY);
+    }
     if(!env.RECEIPT_SERVER_URL||!env.RECEIPT_GATEWAY_KEY)return url.pathname==='/api/config'?out({configured:false,ocr:'unavailable'},200):out({code:'CONFIG',message:'인트라넷 연결 서버가 아직 설정되지 않았습니다.'},503);
     const backend=new URL(env.RECEIPT_SERVER_URL);if(backend.protocol!=='https:'||backend.username||backend.password)return out({code:'CONFIG',message:'서버 연결 설정을 확인해 주세요.'},503);
     const headers=new Headers();for(const name of ['content-type','cookie','origin'])if(request.headers.has(name))headers.set(name,request.headers.get(name));headers.set('authorization',`Bearer ${env.RECEIPT_GATEWAY_KEY}`);headers.set('x-site-subject',subject);

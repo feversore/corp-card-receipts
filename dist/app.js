@@ -69,18 +69,19 @@ export async function createApp({root=document.querySelector('#app'),api=request
     try{await cancelUnsent();const added=[];for(const f of files)added.push(await photo(f));if(added.length+batch.photos.length>100)throw Error('한 번에 사진 100장까지 담을 수 있습니다.');batch=await storage.add(snapshot.owner,snapshot.epoch,added,category);page='photos';history.pushState({page},'','#photos');error='';}catch(e){error=errorText(e);}finally{busy=false;render();root.querySelector('h1')?.focus();}
   }
   async function cancelUnsent(){if(unresolved()){const r=await api('/jobs/'+batch.job.id+'/cancel-unsent',{});if(r.cancelled)batch=await storage.job(user.owner,null);}}
-  async function azureRecognize(original){
+  async function analyzePhoto(original){
     const blob=await receiptImage(original);
     const res=await fetch('/api/recognitions',{method:'POST',credentials:'same-origin',headers:{'content-type':blob.type},body:blob});const task=await res.json();if(!res.ok)throw Object.assign(Error(task.message),{code:task.code});
+    if(task.status==='done' && task.result)return task.result;
     for(let i=0;i<90;i++){const status=await api('/recognitions/'+task.id);if(status.status==='done')return status.result;await new Promise(r=>setTimeout(r,2000));}throw Error('사진 인식이 진행 중입니다. 잠시 후 다시 시도해 주세요.');
   }
   async function upload(){
     if(busy||!batch.photos.length)return;busy=true;error='';render();const snapshot=structuredClone(batch);
     try{
-      const rows=[];for(const [i,p] of snapshot.photos.entries()){announce('영수증 '+(i+1)+' / '+snapshot.photos.length+' 인식 중');const result=await readPhoto(p,config.ocr,recognize||azureRecognize);rows.push({...result,id:p.id,hash:p.hash,category:p.category});}
+      const rows=[];for(const [i,p] of snapshot.photos.entries()){announce('영수증 '+(i+1)+' / '+snapshot.photos.length+' 인식 중');const result=await readPhoto(p,config.ocr,recognize||analyzePhoto);rows.push({...result,id:p.id,hash:p.hash,category:p.category});}
       const plan=await api('/plans',{batchId:snapshot.batchId,epoch:snapshot.epoch,rows});
       if(!countsMatch(snapshot.photos.length,plan.results))throw Error('인식 결과의 개수가 맞지 않습니다. 다시 업로드해 주세요.');
-      batch=await storage.analysis(user.owner,snapshot,plan.results,plan);
+      batch=await storage.analysis(user.owner,snapshot,plan.results,plan,config.ocr);
       const unread=plan.results.filter(r=>r.status==='unreadable').length;announce('인식 완료. 미인식 '+unread+'장, 등록 대상 '+eligible().length+'장');
       if(eligible().length)popup={title:'업로드 완료',kind:'upload'};
       else error=plan.results.find(r=>r.status==='waiting')?.reason||plan.results[0]?.reason||'등록할 영수증이 없습니다.';

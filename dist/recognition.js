@@ -26,7 +26,7 @@ export async function receiptImage(blob){
 }
 
 export async function readPhoto(photo,provider,analyze){
-  if(photo.recognitionProvider==='azure'&&photo.result)return photo.result;
-  if(provider!=='azure')throw Error('무료 AI 영수증 인식 서비스가 연결되지 않았습니다. 사진은 보관됩니다.');
+  if(['openai','azure'].includes(photo.recognitionProvider)&&(provider===photo.recognitionProvider||provider==='unavailable')&&photo.result)return photo.result;
+  if(!['openai','azure'].includes(provider))throw Error('무료 AI 영수증 인식 서비스가 연결되지 않았습니다. 사진은 보관됩니다.');
   return analyze(photo.blob);
 }

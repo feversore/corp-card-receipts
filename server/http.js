@@ -1,3 +1,4 @@
+import {recognizeOpenAI} from './openai.js';
 import {timingSafeEqual} from 'node:crypto';
 import {AppError,fail,publicError} from './errors.js';
 const json=(value,status=200,headers={})=>new Response(JSON.stringify(value),{status,headers:{'content-type':'application/json; charset=utf-8','cache-control':'no-store','x-content-type-options':'nosniff',...headers}});
@@ -13,7 +14,7 @@ export function apiHandler({service,azure,env=process.env}){
       const origin=request.headers.get('origin');if(!env.APP_ORIGIN||origin!==env.APP_ORIGIN)fail('ORIGIN','요청한 화면의 주소를 확인해 주세요.',403);
       if(!['application/json','image/jpeg','image/png'].some(t=>request.headers.get('content-type')?.startsWith(t)))fail('TYPE','요청 형식을 확인해 주세요.',415);
     }
-    if(path==='/api/config')return json({configured:Boolean(service),ocr:azure?.enabled?'azure':'unavailable'});
+    if(path==='/api/config')return json({configured:Boolean(service),ocr:env.OPENAI_API_KEY?'openai':azure?.enabled?'azure':'unavailable'});
     if(!service)fail('CONFIG','인트라넷 연결 서버가 아직 설정되지 않았습니다.',503);
     const cookie=request.headers.get('cookie')||'',token=cookie.match(/(?:^|;\s*)receipt_session=([\w-]+)/)?.[1];
     const data=async()=>{const text=await request.text();if(text.length>1500000)fail('SIZE','한 번에 사진 100장까지 처리할 수 있습니다.',413);return JSON.parse(text);};
@@ -36,7 +37,7 @@ export function apiHandler({service,azure,env=process.env}){
     if(action&&request.method==='POST')return json(action[2]==='notice'?service.notice(owner,action[1]):await service.cancelUnsent(owner,action[1]));
     const job=path.match(/^\/api\/jobs\/([a-f0-9-]+)(\/retry)?$/);
     if(job&&request.method===(job[2]?'POST':'GET'))return json(job[2]?service.retry(owner,job[1]):service.publicJob(service.job(owner,job[1])));
-    if(path==='/api/recognitions'&&request.method==='POST'){const bytes=Buffer.from(await request.arrayBuffer());return json(await azure.start(owner,bytes,request.headers.get('content-type')),202);}
+    if(path==='/api/recognitions'&&request.method==='POST'){if(env.OPENAI_API_KEY)return recognizeOpenAI(request,env.OPENAI_API_KEY);const bytes=Buffer.from(await request.arrayBuffer());return json(await azure.start(owner,bytes,request.headers.get('content-type')),202);}
     const recognition=path.match(/^\/api\/recognitions\/([a-f0-9]{64})$/);if(recognition&&request.method==='GET')return json(await azure.result(owner,recognition[1]));
     fail('NOT_FOUND','요청한 화면을 찾을 수 없습니다.',404);
   }catch(e){return json(publicError(e),e instanceof AppError?e.status:e instanceof SyntaxError?400:503);}};

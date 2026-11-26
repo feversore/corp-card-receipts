@@ -8,7 +8,7 @@ export class Local {
   sync(owner,epoch){
     return this.change(owner,s=>{
       if(s.epoch!==epoch)return fresh(owner,epoch);
-      if(!s.job&&s.plan&&s.photos.some(p=>p.result&&p.recognitionProvider!=='azure')){
+      if(!s.job&&s.plan&&s.photos.some(p=>p.result&&!['openai','azure'].includes(p.recognitionProvider))){
         s.plan=null;
         s.revision++;
       }
@@ -17,7 +17,7 @@ export class Local {
   }
   add(owner,epoch,photos,category){return this.change(owner,s=>{if(s.epoch!==epoch)throw Error('사진 목록이 초기화되었습니다.');const hashes=new Set(s.photos.map(p=>p.hash));for(const p of photos)if(!hashes.has(p.hash)){s.photos.push({...p,category});hashes.add(p.hash);}s.lastCategory=category;s.revision++;s.plan=null;return s;});}
   remove(owner,id){return this.change(owner,s=>{s.photos=s.photos.filter(p=>p.id!==id);s.revision++;s.plan=null;return s;});}
-  analysis(owner,snapshot,results,plan){return this.change(owner,s=>{if(s.epoch!==snapshot.epoch||s.revision!==snapshot.revision||s.batchId!==snapshot.batchId)throw Error('사진 목록이 변경되었습니다. 다시 업로드해 주세요.');const map=new Map(results.map(r=>[r.id,r]));s.photos=s.photos.filter(p=>map.get(p.id)?.status!=='unreadable').map(p=>({...p,result:map.get(p.id),recognitionProvider:'azure'}));s.plan=plan;return s;});}
+  analysis(owner,snapshot,results,plan,provider){return this.change(owner,s=>{if(s.epoch!==snapshot.epoch||s.revision!==snapshot.revision||s.batchId!==snapshot.batchId)throw Error('사진 목록이 변경되었습니다. 다시 업로드해 주세요.');const map=new Map(results.map(r=>[r.id,r]));s.photos=s.photos.filter(p=>map.get(p.id)?.status!=='unreadable').map(p=>({...p,result:map.get(p.id),recognitionProvider:provider}));s.plan=plan;return s;});}
   job(owner,job){return this.change(owner,s=>{if(!job||(job.epoch===s.epoch&&job.batchId===s.batchId))s.job=job;return s;});}
   complete(owner,job){return this.change(owner,s=>{s.photos=s.photos.filter(p=>!job.receiptIds.includes(p.id));s.plan=null;s.job=null;s.batchId=crypto.randomUUID();s.revision++;return s;});}
   reset(owner,epoch){return this.change(owner,()=>fresh(owner,epoch));}
