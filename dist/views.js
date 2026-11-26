@@ -1,4 +1,4 @@
-import {categories,statuses,activeMonth,currentDay,monthOf,pending,sum,amount,windowFor,shiftMonth} from './model.js';
+import {canRetryScan,hasReceiptValues,categories,statuses,activeMonth,currentDay,monthOf,pending,sum,amount,windowFor,shiftMonth} from './model.js';
 import {icon} from './icons.js';
 export const esc = x => String(x ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 export const btn = (action,label,css='secondary',attrs='') => '<button type="button" class="'+css+'" data-act="'+action+'" '+attrs+'>'+label+'</button>';
@@ -66,17 +66,26 @@ function record(r) {
       '<div class="skeleton-lines" aria-hidden="true"><i></i><i></i></div>'+
       '<span class="meta state">'+icon('clock')+'등록 중</span></div></li>';
   }
+  if(r.scan==='reading' && r.status==='review') {
+    return '<li class="record" aria-busy="true">'+glyph(r.category)+'<div class="record-body"><strong>영수증 읽는 중</strong><p class="meta state">'+esc(categories[r.category])+' · 인식 중</p></div></li>';
+  }
+  const retry=canRetryScan(r);
+  const errorMessages={engine:'글자 인식기를 시작하지 못했습니다.',photo:'사진을 처리하지 못했습니다.',timeout:'사진을 읽는 시간이 초과되었습니다.',missing:'저장된 원본 사진을 찾지 못했습니다.'};
+  const scanMessage=r.scan==='failed'?(errorMessages[r.scanError] || '사진 인식에 실패했습니다.'):
+    retry && !hasReceiptValues(r)?'사진에서 거래 정보를 읽지 못했습니다.':'';
+  const retryBtn=retry && r.scanError!=='missing'?btn('retry-scan','다시 인식','link','data-id="'+esc(r.id)+'"'):'';
   const warn = r.status==='review';
   const pendingRow=r.status==='pending';
   const bodyOpen=pendingRow?'<button class="record-body record-open" data-act="detail" data-id="'+esc(r.id)+'" aria-label="'+esc((r.merchant||'영수증')+' 내역 수정')+'" aria-describedby="meta-'+esc(r.id)+'">':'<div class="record-body">';
   return '<li class="record">'+glyph(r.category)+bodyOpen+'<span class="spread"><strong>'+esc(r.merchant||'상호 미확인')+'</strong><strong>'+amount(r.total)+'</strong></span><span class="spread meta" id="meta-'+esc(r.id)+'"><span>'+(r.date?esc(short(r.date)):'사용일 미확인')+' · '+categories[r.category]+'</span><span class="state '+(warn?'warn':'')+'">'+icon(warn?'alert':r.status==='done'?'check':'clock')+((r.scan==='reading' && !r.edited)?'인식 중':statuses[r.status])+'</span></span>'+(pendingRow?'</button>':'</div>')+
-  (r.status==='review' && r.scan!=='reading' && !r.locked?'<div class="record-action">'+btn('detail',esc(r.reason||'내역 수정'),'link','data-id="'+esc(r.id)+'" aria-label="'+esc((r.merchant||'영수증')+' '+(r.reason||'내역 수정'))+'"')+'</div>':
+  (r.status==='review' && !r.locked?'<div class="record-action">'+(scanMessage?'<p class="meta scan-message">'+scanMessage+'</p>':'')+retryBtn+btn('detail',scanMessage?'원본 확인·수정':esc(r.reason||'내역 수정'),'link','data-id="'+esc(r.id)+'" aria-label="'+esc((r.merchant||'영수증')+' '+(scanMessage?'원본 확인·수정':r.reason||'내역 수정'))+'"')+'</div>':
   r.reason && r.scan!=='reading'?'<small>'+esc(r.reason)+'</small>':'')+'</li>';
 }
 export function history(s,m) {
   const day=currentDay(s), base=activeMonth(day);
   const months=[...new Set([m,base,shiftMonth(base,-1),shiftMonth(base,1),...s.receipts.map(monthOf)])].filter(v=> v!=='unknown').sort().reverse();
   const unknown=s.receipts.filter(r=>monthOf(r)==='unknown');
+  const readingDates=unknown.length>0 && unknown.every(r=>r.scan==='reading');
   if(unknown.length || m==='unknown') months.push('unknown');
   const rows=s.receipts.filter(r=>monthOf(r)===m).sort((a,b)=>b.date.localeCompare(a.date)||b.created.localeCompare(a.created));
   const wait=pending(s,m), range=m==='unknown'?null:windowFor(m,day);
@@ -85,10 +94,10 @@ export function history(s,m) {
   const label=busy?latest.rows.length+'건 등록 중':!wait.length?'새로 등록할 영수증이 없습니다':range?.open?'인트라넷에 '+wait.length+'건 등록':day<range?.first?'등록 시작 '+short(range.first):'등록 마감 '+short(range.last);
   const result=latest?.status==='done'?'영수증 '+latest.rows.length+'건 · '+amount(sum(latest.rows))+' 등록 완료':
     latest?.status==='expired'?'저장 전에 등록 기간이 종료되었습니다.':latest?.status==='review'?'저장된 행과 금액을 다시 확인해 주세요.':'';
-  return '<div class="spread">'+heading('내 영수증')+'<select class="period" id="month" aria-label="사용월">'+months.map(v=>pick(v,monthLabel(v),m)).join('')+'</select></div>'+
+  return '<div class="spread">'+heading('내 영수증')+'<select class="period" id="month" aria-label="사용월">'+months.map(v=>pick(v,v==='unknown' && readingDates?'사용일 인식 중':monthLabel(v),m)).join('')+'</select></div>'+
   (range?'<section class="card panel summary"><h2>'+(busy?'등록 중 '+latest.rows.length:'등록 대기 '+wait.length)+'건</h2><div class="sum">'+amount(sum(busy?latest.rows:wait))+'</div><p class="meta">등록 기간 '+short(range.first)+' – '+short(range.last)+'</p></section>'+
   '<div class="spaced">'+btn('send',label,'primary',busy||!range.open||!wait.length?'disabled':'')+'</div><p class="meta tip">모의 인트라넷 · 등록 기준일 '+esc(day)+'</p>':
-  '<p class="sub">원본에서 사용일을 확인하면 해당 월로 이동합니다.</p>')+
+  '<p class="sub">'+(readingDates?'사진에서 사용일을 읽고 있습니다.':'사용일을 읽지 못한 영수증은 원본과 대조해 수정할 수 있습니다.')+'</p>')+
   (result?'<div class="result spaced"><strong>'+result+'</strong>'+(latest.status==='done'?'<p class="meta">모의 청구 내역의 건수와 합계를 확인했습니다.</p>':'')+'</div>':'')+
   (unknown.length && m!=='unknown'?btn('unknown','사용일 미확인 '+unknown.length+'건 확인','link'):'')+
   '<h2 class="listhead">사용 내역</h2>'+(rows.length?'<ul>'+rows.map(record).join('')+'</ul>':'<p class="card empty">이 달에 보관한 영수증이 없습니다.</p>');

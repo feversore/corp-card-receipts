@@ -1,4 +1,4 @@
-import {removeCaptureReceipt,id,changeCard,currentDay,activeMonth,monthOf,amount,sum,example,freshReceipt,fieldIssue,saveReceipt,acceptBatch,writeBatch,verifyBatch} from './model.js';
+import {scanVersion,needsScanUpgrade,canRetryScan,hasReceiptValues,removeCaptureReceipt,id,changeCard,currentDay,activeMonth,monthOf,amount,sum,example,freshReceipt,fieldIssue,saveReceipt,acceptBatch,writeBatch,verifyBatch} from './model.js';
 import {getState,update,getPhoto} from './storage.js';
 import * as view from './views.js';
 
@@ -73,12 +73,30 @@ async function start() {
     await recover(owner); month=activeMonth(currentDay(state)); screen='home';
   }
   render(false);
-  if(state) {resumePhotos(owner,state); await presentCompletion();}
+  if(state) {resumePhotos(owner,state).catch(report); await presentCompletion();}
 }
 async function resumePhotos(who,s){
-  for(const row of s.receipts.filter(r=>r.scan==='reading' && r.status==='review')){
-    const blob=await getPhoto(who,row.id);if(blob) queueRecognition(who,row.id,row.hash,blob);
+  for(const row of s.receipts) {
+    if(row.scan==='reading' && row.status==='review' && !row.edited && !row.locked) {
+      queueRecognition(who,row.id,row.hash,row.scanAttempt);
+    } else if(needsScanUpgrade(row)) {
+      await retryScan(who,row.id,true);
+    }
   }
+}
+async function retryScan(who,rid,upgrade=false) {
+  const {value}=await mutate(who,s=>{
+    const row=s.receipts.find(r=>r.id===rid);
+    if(!canRetryScan(row) || (upgrade && !needsScanUpgrade(row))) return;
+    row.scan='reading';row.scanVersion=scanVersion;row.scanAttempt=id();row.scanError='';
+    return {hash:row.hash,attempt:row.scanAttempt};
+  });
+  if(!value) return;
+  if(owner===who && screen==='history') {
+    if(!upgrade && month==='unknown') uploadedIds=new Set([rid]);
+    render(false);
+  }
+  queueRecognition(who,rid,value.hash,value.attempt);
 }
 async function configure(form) {
   const d=new FormData(form), first=d.get('first'), last=d.get('last');
@@ -92,7 +110,7 @@ async function configure(form) {
     if(editing) {changeCard(s,first,last);s.clock=d.get('clock')||'';s.captureMode=d.get('captureMode')==='camera'?'camera':'example';}
   },{first,last});
   owner=who;state=result.state;localStorage.setItem('receiptDemoProfile',who);
-  await recover(who);month=activeMonth(currentDay(state));go('home');if(!editing) resumePhotos(who,state);
+  await recover(who);month=activeMonth(currentDay(state));go('home');if(!editing) resumePhotos(who,state).catch(report);
   await presentCompletion();
 }
 async function correct(form) {
@@ -215,11 +233,11 @@ async function addFiles(files,who,category,c,rid=null) {
     const hash=await digest(file);
     const {value}=await mutate(who,(s,photos)=>{
       const old=rid && editable(s,rid);
-      const row={...freshReceipt(s,category), id:rid||id(), created:old?.created||new Date().toISOString(), hash,scan:'reading',captureId:c?.id};
+      const row={...freshReceipt(s,category), id:rid||id(), created:old?.created||new Date().toISOString(), hash,scan:'reading',scanVersion,scanAttempt:id(),captureId:c?.id};
       const saved=saveReceipt(s,row);
       if(saved.id===row.id) photos.put(file,[who,row.id]);
       if(rid && saved.id!==rid) photos.delete([who,rid]);
-      return saved;
+      return {...saved,attempt:row.scanAttempt};
     });
     if(value.added && c && session===c && owner===who) {
       c.urls.set(value.id,URL.createObjectURL(file));
@@ -227,21 +245,33 @@ async function addFiles(files,who,category,c,rid=null) {
       notice('영수증을 추가했습니다.');
     }
     if(!value.added && !rid && owner===who) notice('같은 사진이 이미 있습니다. 기존 내역을 유지했습니다.');
-    if(value.added || (rid && rid===value.id)) queueRecognition(who,value.id,hash,file);
+    if(value.added || (rid && rid===value.id)) queueRecognition(who,value.id,hash,value.attempt);
   }
   if(rid && owner===who && selected===rid){month='unknown';go('history');}
   else if(owner===who && screen==='history') render(false);
 }
 let reading=Promise.resolve();
-function queueRecognition(who,rid,hash,photo) {
+function queueRecognition(who,rid,hash,attempt) {
+  const current=s=>s.receipts.find(r=>r.id===rid && r.hash===hash && r.scanAttempt===attempt &&
+    r.scan==='reading' && r.status==='review' && !r.edited && !r.locked);
   reading=reading.then(async()=>{
-    if(owner===who) notice('사진을 보관했습니다. 기기에서 글자를 인식하고 있습니다.');
+    if(!current(await getState(who))) return;
+    const photo=await getPhoto(who,rid);
+    if(!photo) throw Error('missing');
     const {recognizeReceipt}=await import('./ocr.js');
     const fields=await recognizeReceipt(photo);
     const {value}=await mutate(who,(s,photos)=>{
-      const old=s.receipts.find(r=>r.id===rid);
-      if(!old || old.hash!==hash || old.status!=='review' || old.edited || old.locked) return;
-      const result=saveReceipt(s,{...old,...fields,scan:'finished'});
+      const old=current(s);
+      if(!old) return;
+      // Keep previously extracted values when a retry cannot read them.
+      for(const key of ['merchant','date','business','first','total','net','vat','approvedAt','paidAt']) {
+        if(old[key]==null || old[key]==='') continue;
+        if(fields[key]!==old[key]) {
+          fields[key]=old[key];fields.manualReview=true;fields.approval='';
+        }
+      }
+      const scan=hasReceiptValues(fields)?'finished':'unreadable';
+      const result=saveReceipt(s,{...old,...fields,scan,scanVersion,scanError:''});
       if(result.id!==rid) photos.delete([who,rid]);
       return result;
     });
@@ -254,17 +284,15 @@ function queueRecognition(who,rid,hash,photo) {
         refreshGallery();
       }
       if(screen==='history') render(false);
-      notice('영수증 인식이 끝났습니다. 내 영수증에서 결과를 확인하세요.');
     }
-  }).catch(async()=>{
+  }).catch(async error=>{
     await mutate(who,s=>{
-      const row=s.receipts.find(r=>r.id===rid);
-      if(row?.hash===hash && row.scan==='reading') row.scan='failed';
+      const row=current(s);
+      if(!row) return;
+      row.scan='failed';row.scanVersion=scanVersion;
+      row.scanError=['photo','timeout','missing'].includes(error.message)?error.message:'engine';
     });
-    if(owner===who){
-      if(screen==='history') render(false);
-      notice('사진을 보관했습니다. 자동 판독을 마치지 못해 내 영수증에서 원본을 확인해 주세요.');
-    }
+    if(owner===who && screen==='history') render(false);
   }).catch(report);
 }
 async function presentCompletion() {
@@ -324,6 +352,7 @@ async function act(button) {
   if(a==='delete-photo') return captureInput(session,()=>deletePhoto(button.dataset.id));
   if(a==='album') {$('#album').click();return;}
   if(a==='detail'){selected=button.dataset.id;return go('detail');}
+  if(a==='retry-scan') return retryScan(owner,button.dataset.id);
   if(a==='send') return submitBatch(button);
   if(a==='replace' || a==='retake') {$(a==='replace'?'#replacement':'#retake').click();return;}
   if(['same','distinct','exclude'].includes(a)) {

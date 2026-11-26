@@ -1,6 +1,11 @@
 import {prepareDemoRow} from './mock-intranet.js';
 export const categories = { meet: '일반회의비', lunch: '중식대', night: '야근식대' };
 export const statuses = { pending: '등록 대기', review: '확인 필요', excluded: '제외', processing: '처리 중', done: '등록 완료' };
+export const scanVersion=2;
+export const canRetryScan=row=>Boolean(row && row.hash && !row.sample && !row.edited && !row.locked && row.status==='review' && row.scan!=='reading');
+export const hasReceiptValues=row=>Boolean(row.merchant || row.date || row.business || row.first || row.total!=null || row.net!=null || row.vat!=null);
+export const needsScanUpgrade=row=>canRetryScan(row) && row.scanVersion!==scanVersion &&
+  (row.scan==='failed' || (!row.merchant && !row.date && row.total==null));
 export const demoDay = '2026-11-26';
 export const sum = rows => rows.reduce((total, row) => total + row.total, 0);
 export const amount = value => value == null ? '금액 미확인' : value.toLocaleString('ko-KR') + '원';

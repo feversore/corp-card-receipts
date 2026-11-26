@@ -62,3 +62,5 @@ label{display:grid;gap:.38rem;font-size:.89rem;font-weight:600}input,select{widt
 .mini-slip i{width:85%;height:2px;background:#ccd0d5}.mini-slip i+i{width:65%}
 .delete-photo{position:absolute;top:0;right:0;width:44px;height:44px;display:grid;place-items:start end;padding:5px;color:white}
 .delete-photo span{display:grid;place-items:center;width:1.5rem;height:1.5rem;border-radius:50%;border:1px solid white;background:#252a32df;font-size:1.2rem;line-height:1}
+
+.record-action .link + .link{margin-inline-start:1rem}.record-action .scan-message{text-align:start}

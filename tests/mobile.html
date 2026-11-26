@@ -152,11 +152,46 @@ try{
  if(q('[data-act=unknown]') && !q('.record'))q('[data-act=unknown]').click();
  log((recognized?'OCR 엔진 실행 완료  ':'OCR 자료 로드 또는 인식 실패  ')+q('.record')?.textContent);
  if(!recognized || !q('.record')?.textContent.includes('11,000원')) throw Error('합성 한글 사진의 금액 인식 미검증');
+ // Reopen with the same saved photo and an old, all-unknown result.
+ await new Promise((resolve,reject)=>{
+   const tx=testDb.transaction('profiles','readwrite'),store=tx.objectStore('profiles'),req=store.get('demo-b');
+   req.onsuccess=()=>{const profile=req.result,r=profile.receipts[0];
+     Object.assign(r,{scan:'finished',merchant:'',date:'',business:'',first:'',total:null,net:null,vat:null,status:'review',reason:'카드 앞 4자리 확인'});
+     delete r.scanVersion;store.put(profile,'demo-b');};
+   tx.oncomplete=resolve;tx.onabort=()=>reject(tx.error);
+ });
+ doc=await boot(frame);await home();await history();
+ await until(()=>q('.record')?.textContent.includes('11,000원'),90000);
+ if(doc.querySelectorAll('.record').length!==1)throw Error('자동 재인식 중 중복');
+ log('PASS  구버전 미확인 내역을 원본 사진으로 자동 복구');
+ const retry=q('[data-act=retry-scan]');
+ if(retry) {
+   retry.click();await until(()=>q('.record[aria-busy=true]'));
+   await until(()=>q('.record')?.textContent.includes('11,000원'),90000);
+   if(doc.querySelectorAll('.record').length!==1)throw Error('수동 재인식 중 중복');
+   log('PASS  저장한 원본으로 개별 다시 인식');
+ }
  const edit=q('.record [data-act=detail]');if(!edit)throw Error('원본 대조 화면 없음');edit.click();
  if(q('[name=first]').value!=='4518' || q('[name=business]').value!=='0000000102' || q('[name=date]').value!=='2026-11-25') throw Error('카드 앞자리 또는 사용일·사업자번호 인식 불일치');
  if(!q('#original'))throw Error('대조할 원본 사진 없음');
  if(!q('[name=vat]').value)value(doc,'[name=vat]','1000');
  click('확인한 내역 저장');await until(()=>q('.sum')?.textContent==='11,000원');
  log('PASS  합성 한글 사진 → 11,000원, 앞 4518, 사업자번호, 사용일, 확인 후 등록 대기');
+ // Camera-like JPEG with a shop heading, POS labels, and slight page rotation.
+ const paper=doc.createElement('canvas');paper.width=1280;paper.height=1600;
+ const ink=paper.getContext('2d');
+ ink.fillStyle='#817c75';ink.fillRect(0,0,1280,1600);
+ ink.translate(145,120);ink.rotate(-0.018);
+ ink.fillStyle='#f5eee0';ink.fillRect(0,0,990,1350);
+ ink.fillStyle='#292620';ink.font='44px sans-serif';
+ const ticket=['카드 매출전표','모두커피 강남점','사업자 번호 000-00-00102','거래일자 2026/11/24',
+   '공급가액 15,000','부가세액 1,500','총 결제 금액 16,500원'];
+ ticket.forEach((line,i)=>ink.fillText(line,62,115+i*138));
+ const jpg=await new Promise(resolve=>paper.toBlob(resolve,'image/jpeg',.82));
+ const {recognizeReceipt}=await import(new URL('ocr.js',appRoot));
+ const read=await recognizeReceipt(jpg);
+ if(read.date!=='2026-11-24' || read.total!==16500 || read.merchant!=='모두커피 강남점' || !read.manualReview)
+   throw Error('기울어진 단말기 전표 판독: '+JSON.stringify([read.date,read.total,read.merchant,read.manualReview]));
+ log('PASS  기울어진 전표 JPEG → 상호, 사용일, 16,500원 판독');
 }catch(error){log('FAIL  '+error.message);}
 </script></html>
