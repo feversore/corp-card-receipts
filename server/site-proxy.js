@@ -1,6 +1,7 @@
 // The build prepends an immutable ASSETS map. Browser requests cannot choose the backend.
 export default {async fetch(request,env){
   const url=new URL(request.url);
+  if(url.pathname.startsWith('/ocr-runtime/v1/'))return ocrRuntime(request);
   if(url.pathname.startsWith('/api/')){
     const subject=request.headers.get('oai-authenticated-user-id');
     const out=(body,status)=>new Response(JSON.stringify(body),{status,headers:{'content-type':'application/json','cache-control':'no-store'}});

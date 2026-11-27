@@ -2,6 +2,7 @@ import http from 'node:http';
 import {readFile,open,unlink,mkdir} from 'node:fs/promises';
 import {fileURLToPath} from 'node:url';
 import {resolve} from 'node:path';
+import {ocrRuntime} from './ocr-runtime.js';
 import {Store} from './store.js';
 import {Service} from './service.js';
 import {Intranet} from './intranet.js';
@@ -21,9 +22,13 @@ if(configured){
 }
 const api=apiHandler({service,azure,env});
 const types={html:'text/html; charset=utf-8',js:'text/javascript; charset=utf-8',css:'text/css; charset=utf-8',svg:'image/svg+xml',wasm:'application/wasm',gz:'application/gzip',png:'image/png',webp:'image/webp',json:'application/json'};
-const assets=new Set(['safari-test.html','safari-setup.html','safari-setup.css','safari-bridge.js','safari-test.js','brand.png','index.html','app.js','main.js','style.css','icons.js','rules.js','local.js','recognition.js','icon.svg','sw.js']);
+const assets=new Set(['ocr-compare.html','ocr-compare.js','web-ocr-engines.js','web-ocr-rows.js','parse.js','safari-test.html','safari-setup.html','safari-setup.css','safari-bridge.js','safari-test.js','brand.png','index.html','app.js','main.js','style.css','icons.js','rules.js','local.js','recognition.js','icon.svg','sw.js']);
 const server=http.createServer(async(req,res)=>{try{
   const origin=env.APP_ORIGIN||'http://localhost',url=new URL(req.url,origin);
+  if(url.pathname.startsWith('/ocr-runtime/v1/')){
+    const result=await ocrRuntime(new Request(url,{method:req.method}));
+    res.writeHead(result.status,Object.fromEntries(result.headers));res.end(Buffer.from(await result.arrayBuffer()));return;
+  }
   if(url.pathname.startsWith('/api/')){let size=0;const chunks=[];for await(const c of req){size+=c.length;if(size>5*1024*1024){res.writeHead(413);res.end();return;}chunks.push(c);}
     const r=await api(new Request(url,{method:req.method,headers:req.headers,body:['GET','HEAD'].includes(req.method)?undefined:Buffer.concat(chunks)}));res.writeHead(r.status,Object.fromEntries(r.headers));res.end(Buffer.from(await r.arrayBuffer()));return;}
   const path=decodeURIComponent(url.pathname).replace(/^\//,'')||'index.html';
