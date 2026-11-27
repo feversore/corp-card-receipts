@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {existsSync} from 'node:fs';
 import {chromium} from 'playwright';
-import {receiptRow, parseCallback, applyCallback, editPhotos, separator, shortcutURL} from '../dist/safari-bridge.js';
+import {normalize} from '../dist/rules.js';
+import {receiptRow, parseCallback, applyCallback, editPhotos, restoreReview, separator, shortcutURL} from '../dist/safari-bridge.js';
 
 const run='dedea332-a921-4f95-8474-0f23b821aa78';
 const row={business:'123-45-67890',date:'2026-11-27',merchant:'시험 식당',total:'50,600'};
@@ -39,6 +40,24 @@ test('Shortcuts receives percent-encoded spaces in the Korean shortcut name',()=
   }
 });
 
+test('store punctuation becomes a single word break in Safari and intranet input', ()=>{
+  for (const [input, expected] of [
+    ['  #한식당(강남점)  ', '한식당 강남점'], ['A＆B ·· / 역삼２호점★', 'A B 역삼2호점'],
+    ['카페™별관✨', '카페 별관'], ['한글 ABC 123', '한글 ABC 123']
+  ]) {
+    const raw = {...row,merchant:input};
+    assert.equal(receiptRow(raw).merchant,expected);
+    assert.equal(normalize(raw).merchant,expected);
+  }
+  assert.equal(receiptRow({...row,merchant:'(미확인)'}),null);
+  assert.equal(receiptRow({...row,merchant:'★&/#'}),null);
+  const saved = batch();
+  saved.review = {rows:[{...row,photoId:'p1',merchant:'A/B'},{...row,photoId:'p2',merchant:'***'}],retry:[]};
+  restoreReview(saved);
+  assert.deepEqual(saved.review.rows.map(r=>r.merchant),['A B']);
+  assert.deepEqual(saved.review.retry,[2]);
+});
+
 const executablePath=process.env.RECEIPT_TEST_CHROMIUM||chromium.executablePath();
 test('mobile browser simulation: edit photo selection, cancel, retry and list three receipts after cross-tab return', {skip:!existsSync(executablePath),timeout:60000},async t=>{
   const browser=await chromium.launch({executablePath,args:['--no-sandbox','--disable-dev-shm-usage']});
@@ -48,7 +67,7 @@ test('mobile browser simulation: edit photo selection, cancel, retry and list th
   const origin='https://safari.example', url=origin+'/safari-test.html', unexpected=[];
   await ctx.route('https://**/*',async route=>{
     const req=route.request(),u=new URL(req.url());
-    if(u.origin!==origin||req.method()!=='GET'||u.search||!/^(\/safari-[\w.-]+|\/(icons\.js|local\.js|style\.css|brand\.png))$/.test(u.pathname)){
+    if(u.origin!==origin||req.method()!=='GET'||u.search||!/^(\/safari-[\w.-]+|\/(icons\.js|rules\.js|local\.js|style\.css|brand\.png))$/.test(u.pathname)){
       unexpected.push(u.origin+u.pathname);return route.abort();
     }
     const types={js:'text/javascript',html:'text/html',png:'image/png',css:'text/css'};

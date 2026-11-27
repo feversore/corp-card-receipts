@@ -1,3 +1,5 @@
+import {cleanShop} from './rules.js';
+
 // Shared only by the Safari test page and its tests. No network operations.
 export const shortcutName = '파이언넷 영수증 판독';
 export const separator = '~PION-SPLIT~';
@@ -19,7 +21,8 @@ export function shortcutURL(page, run) {
 }
 
 export function receiptRow(item) {
-  if (!item || typeof item.merchant !== 'string' || !item.merchant.trim() || /^(?:미확인|미상|알 수 없음|unknown|null)$/i.test(item.merchant.trim())) return null;
+  const merchant = typeof item?.merchant === 'string' ? cleanShop(item.merchant) : '';
+  if (!merchant || /^(?:미확인|미상|알 수 없음|unknown|null)$/i.test(merchant)) return null;
   const date = String(item.date ?? '');
   const day = new Date(date + 'T00:00:00Z');
   if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || !Number.isFinite(+day) || day.toISOString().slice(0, 10) !== date) return null;
@@ -29,7 +32,7 @@ export function receiptRow(item) {
   if (!/^(?:\d+|\d{1,3}(?:,\d{3})+)$/.test(amount)) return null;
   const total = Number(amount.replaceAll(',', ''));
   if (!Number.isSafeInteger(total) || total <= 0) return null;
-  return {date, business, merchant:item.merchant.trim(), total};
+  return {date, business, merchant, total};
 }
 
 export function parseCallback(hash) {
@@ -68,6 +71,27 @@ export function applyCallback(state, cb) {
     state.notice = '';
   } catch {}
   return true;
+}
+
+// Earlier Safari drafts saved the merchant exactly as returned by the shortcut.
+export function restoreReview(state) {
+  if (!state.review) return;
+  const retry = new Set(state.review.retry);
+  state.review.rows = state.review.rows.filter(row => {
+    const receipt = receiptRow(row);
+    if (receipt) {
+      row.merchant = receipt.merchant;
+      return true;
+    }
+    const index = state.photos.findIndex(photo => photo.id === row.photoId);
+    if (index >= 0) retry.add(index + 1);
+    return false;
+  });
+  state.review.retry = [...retry].sort((a,b) => a-b);
+  if (!state.review.rows.length) {
+    state.review = null;
+    state.notice = '상호를 확인할 수 없습니다. 사진을 확인하고 다시 시도해 주세요.';
+  }
 }
 
 export function editPhotos(state, photos) {

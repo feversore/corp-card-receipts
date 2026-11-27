@@ -3,7 +3,11 @@ export const koreaDay = (now=new Date()) => new Date(now.getTime()+9*3600000).to
 export function validDate(s) {return typeof s==='string' && /^\d{4}-\d{2}-\d{2}$/.test(s) && Number.isFinite(Date.parse(s)) && new Date(s).toISOString().slice(0,10)===s;}
 export function shiftMonth(m,n) {const d=new Date(m+'-01T00:00:00Z');d.setUTCMonth(d.getUTCMonth()+n);return d.toISOString().slice(0,7);}
 export function period(date,day=koreaDay()) {if(!validDate(date))return 'unreadable';const m=date.slice(0,7);return day<m+'-26'?'waiting':day>shiftMonth(m,1)+'-15'?'expired':'eligible';}
-export const cleanShop = s => String(s||'').normalize('NFKC').replace(/[^\p{L}\p{N}\s]/gu,'').replace(/\s+/g,' ').trim();
+export function cleanShop(value) {
+  // Replace printed symbols before compatibility folding can turn e.g. ™ into letters.
+  return String(value ?? '').replace(/[\p{P}\p{S}]+/gu, ' ').normalize('NFKC')
+    .replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+}
 const money = v => Number.isSafeInteger(v)&&v>=0&&v<=1000000000;
 export function readable(r) {
   return Boolean(validDate(r.date)&&/^\d{10}$/.test(r.business)&&cleanShop(r.merchant)&&/^\d{4}$/.test(r.first)&&money(r.total)&&r.total>0&&!r.manualReview &&

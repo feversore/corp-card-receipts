@@ -1,6 +1,6 @@
 import {icon} from './icons.js';
 import {Local} from './local.js';
-import {shortcutURL, applyCallback, parseCallback, editPhotos} from './safari-bridge.js';
+import {shortcutURL, applyCallback, parseCallback, restoreReview, editPhotos} from './safari-bridge.js';
 
 const local = new Local('pionnet-safari-receipt-test-v1');
 const owner = 'local-test';
@@ -136,6 +136,7 @@ function refresh() {
         return s;
       });
     } else state=await local.read(owner);
+    if(!applied) restoreReview(state);
     if(applied || (state.lastRun && seenReview!==state.lastRun && page!=='home')){
       page=state.review?'review':'photos'; visibleReview=!!state.review;
       handoff='';activeRun='';message='';
