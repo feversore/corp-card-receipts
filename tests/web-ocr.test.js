@@ -1,7 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {inspectPhoto} from '../dist/web-ocr-rows.js';
-import {ocrRuntime} from '../server/ocr-runtime.js';
+import {readFileSync} from 'node:fs';
 
 function boxes(text,x,y=0) {
   return text.map((line,i)=>({text:line,x0:x,y0:y+i*20,x1:x+160,y1:y+i*20+15}));
@@ -21,14 +21,9 @@ test('withhold incomplete and conflicting final amounts',()=>{
   assert.equal(inspectPhoto(boxes([...a,'[금액] 12,000 원 [부가세]:900'],0)).rows.length,0);
   assert.equal(inspectPhoto(boxes([...a,'취소 전표'],0)).rows.length,0);
 });
-test('only request exact public runtime files on GET, without forwarding browser data',async()=>{
-  const load=async()=>{assert.fail('unexpected network access')};
-  for(const [path,method] of [['det.tar','POST'],['foo','GET'],['korean.tar?employee=A','GET']]){
-    assert.ok((await ocrRuntime(new Request('https://example.invalid/ocr-runtime/v1/'+path,{method}),load)).status>=400);
+test('the comparison runs both local engines without opening recognition or registration APIs',()=>{
+  for(const name of ['ocr-compare','web-ocr-engines','paddle-compare-worker']){
+    const source=readFileSync(new URL('../dist/'+name+'.js',import.meta.url),'utf8');
+    assert.doesNotMatch(source,/\/api\/|XMLHttpRequest|sendBeacon/);
   }
-  let requested;
-  const r=await ocrRuntime(new Request('https://example.invalid/ocr-runtime/v1/det.tar',{headers:{cookie:'private'}}),async(...args)=>{
-    requested=args;return new Response('modified model');
-  });
-  assert.equal(r.status,502);assert.equal(requested[1].headers,undefined);
 });

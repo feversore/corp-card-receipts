@@ -1,5 +1,5 @@
 // Both engines consume the same decoded image, at the same resolution.
-const assets=new URL('./ocr-runtime/v1/',import.meta.url);
+const assets=new URL('./ocr-assets/',import.meta.url);
 const asset=name=>new URL(name,assets).href;
 
 export async function openTesseract() {
@@ -31,7 +31,7 @@ export async function openTesseract() {
 
 export async function openPaddle() {
   // Public worker distributed with @paddleocr/paddleocr-js 0.4.2. Its bundled ORT is 1.24.3.
-  const worker=new Worker(asset('paddle-worker.js'),{type:'module'});
+  const worker=new Worker(new URL('./paddle-compare-worker.js',import.meta.url),{type:'module'});
   let sequence=0;
   function call(type,payload,transfer=[]) {
     const requestId=++sequence;
@@ -48,13 +48,22 @@ export async function openPaddle() {
     });
   }
   try {
+    const urls=await new Promise((resolve,reject)=>{
+      const timer=setTimeout(()=>reject(Error('모델 다운로드 시간이 초과되었습니다.')),180000);
+      worker.onerror=()=>{clearTimeout(timer);reject(Error('PaddleOCR 모델을 불러오지 못했습니다.'));};
+      worker.onmessage=({data})=>{
+        clearTimeout(timer);
+        if(data.kind==='runtime-ready')resolve(data.urls);
+        else reject(Error('모델 다운로드 또는 무결성 확인에 실패했습니다.'));
+      };
+    });
     await call('init',{options:{
       pipelineConfig:{pipelineName:'OCR',warnings:[],runtimeDefaults:{text_det_limit_side_len:1536,text_det_limit_type:'max',
         text_det_max_side_limit:3000,text_det_thresh:0.3,text_det_box_thresh:0.6,text_det_unclip_ratio:2,text_rec_score_thresh:0},
-        assets:{det:{url:asset('det.tar')},rec:{url:asset('korean.tar')}},
+        assets:{det:{url:urls.det},rec:{url:urls.rec}},
         modelSelection:{textDetectionModelName:'PP-OCRv5_mobile_det',textRecognitionModelName:'korean_PP-OCRv5_mobile_rec'},
         pipelineBatchSize:1,textDetectionBatchSize:1,textRecognitionBatchSize:1},
-      ortOptions:{backend:'wasm',wasmPaths:assets.href,numThreads:1,disableWasmProxy:true}
+      ortOptions:{backend:'wasm',wasmPaths:{mjs:urls.mjs,wasm:urls.wasm},numThreads:1,disableWasmProxy:true}
     }});
   } catch(e){worker.terminate();throw e;}
   return {
