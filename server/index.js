@@ -21,7 +21,7 @@ if(configured){
 }
 const api=apiHandler({service,azure,env});
 const types={html:'text/html; charset=utf-8',js:'text/javascript; charset=utf-8',css:'text/css; charset=utf-8',svg:'image/svg+xml',wasm:'application/wasm',gz:'application/gzip',png:'image/png',webp:'image/webp',json:'application/json'};
-const assets=new Set(['index.html','app.js','main.js','style.css','icons.js','rules.js','local.js','recognition.js','icon.svg','sw.js']);
+const assets=new Set(['safari-test.html','safari-setup.html','safari-setup.css','safari-bridge.js','safari-test.js','brand.png','index.html','app.js','main.js','style.css','icons.js','rules.js','local.js','recognition.js','icon.svg','sw.js']);
 const server=http.createServer(async(req,res)=>{try{
   const origin=env.APP_ORIGIN||'http://localhost',url=new URL(req.url,origin);
   if(url.pathname.startsWith('/api/')){let size=0;const chunks=[];for await(const c of req){size+=c.length;if(size>5*1024*1024){res.writeHead(413);res.end();return;}chunks.push(c);}

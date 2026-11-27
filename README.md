@@ -1,5 +1,7 @@
 # 법인카드 영수증 처리
 
+[iPhone Safari 중식대 판독 테스트](https://corp-card-receipts-demo.feversore.chatgpt.site/safari-test.html) · [단축어 최초 설정](https://corp-card-receipts-demo.feversore.chatgpt.site/safari-setup.html)
+
 [앱](https://corp-card-receipts-demo.feversore.chatgpt.site/) · [구현 상태·실행 방법](docs/implementation-status.ko.md) · [개발 인계](docs/development-handoff.ko.md) · [상세 요건](docs/requirements.ko.md) · [최종 16개 화면 시안](docs/receipt-final-review.webp)
 
 모바일에서 영수증을 촬영·선택하고, 인식한 목록에서 직원이 인트라넷 등록을 실행합니다. 업로드는 목록 생성까지 수행하며 비용청구 쓰기는 실행하지 않습니다.
