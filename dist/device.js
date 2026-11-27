@@ -1,5 +1,5 @@
 // Installed clients call typed native operations. No password is kept in web storage.
-import {categories,normalize,classify,period,reconcile,rowMatches} from './rules.js';
+import {categories,normalize,classify,period,reconcile,rowDifferences} from './rules.js';
 
 const calls=new Map();
 window.receiptNativeReply=(id,result,error)=>{
@@ -18,28 +18,64 @@ function call(command,args={}){
   });
 }
 const pause=ms=>new Promise(resolve=>setTimeout(resolve,ms));
-async function waitFor(read,accept=Boolean){
+async function waitFor(read, pendingReason){
   const end=Date.now()+15000;
-  let error;
-  do{try{const value=await read();if(accept(value))return value;}catch(e){error=e;}await pause(160);}while(Date.now()<end);
-  throw error||Error('인트라넷 응답을 확인할 수 없습니다.');
+  let reason;
+  do{
+    try{
+      const value=await read();
+      const message=pendingReason(value);
+      if(!message)return value;
+      reason=Error(message);
+    }catch(e){reason=e;}
+    await pause(160);
+  }while(Date.now()<end);
+  throw reason;
 }
 const failAuth=()=>Object.assign(Error('인트라넷에 다시 로그인해 주세요.'),{code:'AUTH'});
 const get=key=>JSON.parse(localStorage.getItem('device:'+key)||'null');
 const put=(key,value)=>localStorage.setItem('device:'+key,JSON.stringify(value));
 export function deviceAPI(remote){
   let user,known=get('account'),running=null;
-  const action=(op,args={},view='primary')=>call('action',{view,op,...args});
+  const stepNames={
+    probe:'로그인 상태 확인', logout:'로그아웃', budgetReady:'월 예산 목록 확인',
+    budget:'월 예산 선택', snapshot:'전체청구내역 조회', add:'청구 행 추가',
+    rowReady:'추가된 행 확인', calendar:'사용일 달력 열기', year:'사용 연도 선택',
+    month:'사용 월 선택', day:'사용일 선택', fill:'청구 항목 입력',
+    readDraft:'입력값 대조', save:'저장'
+  };
+  async function action(op,args={},view='primary'){
+    const menu=['비용관리 메뉴','비용청구 메뉴'][args.index];
+    const step=op==='menu'||op==='menuReady'?menu:stepNames[op];
+    const invoke=()=>call('action',{view,op,...args});
+    try{
+      // The installed driver throws this lookup error before clicking a date control.
+      if(['calendar','year','month','day'].includes(op)){
+        const end=Date.now()+5000;
+        for(;;){
+          try{return await invoke();}
+          catch(e){
+            if(e.message!=='인트라넷 화면 구성을 확인해 주세요.'||Date.now()>=end)throw e;
+            await pause(160);
+          }
+        }
+      }
+      return await invoke();
+    }catch(e){
+      const context=view==='verify'?'별도 화면 재조회 · ':'';
+      throw Error(context+step+' 단계에서 중단되었습니다. '+e.message);
+    }
+  }
   const navigate=(path,view='primary')=>call('navigate',{path,view});
   async function authenticate(credentials, view='primary'){
     await navigate(credentials?'login':'home',view);
-    let info=await waitFor(()=>action('probe',{},view));
+    let info=await waitFor(()=>action('probe',{},view),v=>!v&&'로그인 화면을 확인할 수 없습니다.');
     if(credentials&&!info.login){
       await action('logout',{},view);
-      info=await waitFor(()=>action('probe',{},view),v=>v.login);
+      info=await waitFor(()=>action('probe',{},view),v=>!v?.login&&'로그인 입력 화면이 열리지 않았습니다.');
     }
     if(info.login){
-      try{await call('signIn',{view,...credentials});info=await waitFor(()=>action('probe',{},view),v=>!!v.identity);}
+      try{await call('signIn',{view,...credentials});info=await waitFor(()=>action('probe',{},view),v=>!v?.identity&&'로그인한 직원을 확인할 수 없습니다.');}
       catch{throw failAuth();}
     }
     if(known&&info.identity!==known.identity){
@@ -58,8 +94,11 @@ export function deviceAPI(remote){
     await authenticate(null,view);
     const args={identity:user.identity,claimant:user.claimant,month:j.month};
     const act=(op,fields)=>action(op,{...args,...fields},view);
-    for(let index=0;index<2;index++){await waitFor(()=>act('menu',{index}));}
-    await waitFor(()=>act('budgetReady'));await act('budget');await waitFor(()=>act('snapshot'));
+    for(let index=0;index<2;index++){
+      await waitFor(()=>act('menuReady',{index}),v=>!v&&['비용관리 메뉴를 찾지 못했습니다.','비용청구 메뉴를 찾지 못했습니다.'][index]);
+      await act('menu',{index});
+    }
+    await waitFor(()=>act('budgetReady'),v=>!v&&j.month+' 사용월의 팀별월정기예산/전략기획팀 항목을 선택할 수 없습니다.');await act('budget');await waitFor(()=>act('snapshot'),v=>!v&&'전체청구내역이 열리지 않았습니다.');
     return act;
   }
   async function run(j){
@@ -74,10 +113,14 @@ export function deviceAPI(remote){
         if(live.rows.some(a=>j.rows.some(r=>a.claimant===user.claimant&&a.last===j.card.last&&a.date===r.date&&a.business===r.business&&a.total===r.total)))throw Error('인트라넷에 같은 거래 후보가 있습니다.');
         for(const row of j.rows){
           const index=await act('add');const fields={index,date:row.date};
-          await waitFor(()=>act('rowReady',fields));
+          await waitFor(()=>act('rowReady',fields),v=>!v&&'추가한 청구 행이 열리지 않았습니다.');
           for(const op of ['calendar','year','month','day'])await act(op,fields);
           await act('fill',{...fields,row,last:j.card.last});
-          await waitFor(()=>act('readDraft',fields),actual=>rowMatches(row,actual,j.card,user.claimant));
+          await waitFor(()=>act('readDraft',fields),actual=>{
+            const differences=rowDifferences(row,actual,j.card,user.claimant);
+            if(!differences.length)return '';
+            return row.date+' 영수증의 입력값을 확인해 주세요. 확인이 필요한 항목은 '+differences.join(', ')+'입니다.';
+          });
         }
         const inspect=await openBudget(j,'verify');
         if(JSON.stringify(await inspect('snapshot'))!==JSON.stringify(live))throw Error('청구 내역이 변경되었습니다. 다시 확인해 주세요.');
@@ -99,6 +142,7 @@ export function deviceAPI(remote){
   const start=j=>{if(!running)running=run(j).finally(()=>{running=null;});return j;};
   return async function api(path,body,method){
     if(path==='/config')return remote(path);
+    if(path==='/device/approval'&&user)return remote(path,{});
     if(path==='/login')return {user:await authenticate(body)};
     if(path==='/session'){
       if(!known)throw failAuth();
@@ -113,7 +157,12 @@ export function deviceAPI(remote){
       if(path==='/card'){
         if(![body.first,body.last].every(s=>/^\d{4}$/.test(s)))throw Error('카드 앞·뒤 네 자리를 확인해 주세요.');
         user.card={owner:user.owner,...body};write('card',user.card);
-      }else{user.epoch++;write('epoch',user.epoch);}
+      }else{
+        write('completed',[]);
+        write('job',null);
+        user.epoch++;
+        write('epoch',user.epoch);
+      }
       write('plan',null);return {user};
     }
     if(path==='/plans'){

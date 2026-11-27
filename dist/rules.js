@@ -32,9 +32,10 @@ export function duplicate(a,b) {
   return 'same';
 }
 export function classify(r,card,records,day=koreaDay()) {
+  if(!/^\d{4}$/.test(r.first))return {status:'unreadable',reason:'영수증의 카드번호 앞 4자리를 확인할 수 없습니다. 카드번호 줄이 선명하게 보이도록 다시 촬영해 주세요.'};
   if(!readable(r))return {status:'unreadable',reason:'영수증을 읽지 못했습니다. 사진을 다시 선택해 주세요.'};
   if(r.cancelled)return {status:'excluded',reason:'취소·환불 전표입니다.'};
-  if(r.first!==card.first)return {status:'excluded',reason:'등록한 카드의 앞자리와 다릅니다.'};
+  if(r.first!==card.first)return {status:'excluded',reason:`영수증에서 읽은 앞 4자리(${r.first})와 등록한 앞 4자리(${card.first})가 다릅니다. 영수증의 카드번호 줄과 앱에 등록한 번호를 확인해 주세요.`};
   const candidate={...r,owner:card.owner,last:card.last};
   const same=records.find(x=>x.id!==r.id&&!x.match&&duplicate(candidate,x)==='same');
   if(same)return {status:'excluded',reason:'이미 담거나 등록한 영수증입니다.',match:same.id};
@@ -45,11 +46,19 @@ export function classify(r,card,records,day=koreaDay()) {
 }
 export function countsMatch(total,results) {return total===results.length&&new Set(results.map(x=>x.id)).size===total&&results.every(r=>['unreadable','eligible','waiting','excluded'].includes(r.status));}
 export const sum = rows => rows.reduce((n,r)=>n+r.total,0);
+export function rowDifferences(expected,actual,card,claimant) {
+  if(!actual)return ['청구 행'];
+  const fields={claimant:'청구인',date:'사용일',business:'사업자번호',category:'계정항목',total:'합계',usage:'사용구분',last:'카드번호 뒤 4자리'};
+  const values={...expected,claimant,usage:`법인(${card.last})`,last:card.last};
+  const differences=Object.keys(fields).filter(k=>actual[k]!==values[k]).map(k=>fields[k]);
+  if(cleanShop(actual.merchant)!==cleanShop(expected.merchant))differences.push('상호');
+  if(!money(actual.net))differences.push('공급가액');
+  if(!money(actual.vat))differences.push('부가세');
+  if(actual.net+actual.vat!==actual.total)differences.push('공급가액과 부가세의 합');
+  return differences;
+}
 export function rowMatches(expected,actual,card,claimant) {
-  return actual.claimant===claimant && actual.date===expected.date&&actual.business===expected.business&&cleanShop(actual.merchant)===cleanShop(expected.merchant)&&
-    actual.category===expected.category&&actual.total===expected.total&&actual.usage===`법인(${card.last})`&&actual.last===card.last&&
-    money(actual.net)&&money(actual.vat)&&actual.net+actual.vat===actual.total&&
-    (expected.net==null||actual.net===expected.net)&&(expected.vat==null||actual.vat===expected.vat);
+  return rowDifferences(expected,actual,card,claimant).length===0;
 }
 export function reconcile(before,after,expected,card,claimant) {
   const ids=new Set(before.rows.map(r=>r.key));

@@ -40,7 +40,7 @@ try{
   click('[data-act=submit]');await wait(()=>document.querySelector('.popup'));assert(writes===1,'등록 버튼 후 한 번 접수');
   click('[data-act=confirm]');await wait(()=>document.querySelector('.categories'));assert((await storage.read(owner)).photos.length===0,'완료 확인 후 처리 사진 정리');
   const fresh=await makePhoto(8),transfer=new DataTransfer();transfer.items.add(new File([fresh.blob],'receipt.png',{type:'image/png'}));const picker=document.querySelector('#picker-photos');picker.files=transfer.files;picker.dispatchEvent(new Event('change'));await wait(()=>document.querySelector('.gallery'));unreadable=true;
-  click('[data-act=upload]');await wait(()=>document.querySelector('.inline-error'));assert((await storage.read(owner)).photos.length===0,'전부 미인식이면 썸네일 삭제');
+  click('[data-act=upload]');await wait(()=>document.querySelector('.error-dialog[open]'));assert(!document.querySelector('.shell .inline-error, [data-act=details]'),'본문 오류 안내 없음');click('[data-act=error-back]');assert(!document.querySelector('.error-dialog'),'닫으면 사진 목록 복귀');assert((await storage.read(owner)).photos.length===0,'전부 미인식이면 썸네일 삭제');
   assert(document.querySelector('[data-act=upload]').disabled,'빈 묶음 업로드 차단');
   click('[data-act=home]');click('[data-act=settings]');await wait(()=>document.querySelector('.settings'));
   click('[data-act=reset]');click('[data-act=confirm]');await wait(()=>document.querySelector('.categories'));assert((await storage.read(owner)).epoch===1,'초기화 세대 갱신');

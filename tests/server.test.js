@@ -118,6 +118,10 @@ test('Azure free-only gate and durable quota are checked before an external requ
 });
 test('comparison checks claimant, card, category, taxes, total delta and stable previous rows',()=>{
   const card={first:'4518',last:'3769'},r=receipt(),actual={...r,key:'1',claimant:'a',net:10000,vat:1000,last:'3769',usage:'법인(3769)'};
+  const printed={...r,net:11000,vat:0};
+  assert.equal(rowMatches(printed,actual,card,'a'),true);
+  assert.equal(reconcile({rows:[],total:0},{rows:[actual],total:11000},[printed],card,'a').state,'done');
+  assert.equal(rowMatches(printed,{...actual,vat:1},card,'a'),false);
   assert.equal(rowMatches(r,actual,card,'a'),true);assert.equal(rowMatches(r,{...actual,last:'0456'},card,'a'),false);
   assert.equal(reconcile({rows:[],total:0},{rows:[actual],total:11000},[r],card,'a').state,'done');
   assert.equal(reconcile({rows:[],total:0},{rows:[actual],total:11001},[r],card,'a').state,'uncertain');

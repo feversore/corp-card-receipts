@@ -1,0 +1,4 @@
+<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>기기 승인 · 파이언넷 비용청구</title><link rel="stylesheet" href="/style.css"><div class="shell"><header><h1>직원 기기 승인</h1></header><main>
+<a id="signin" hidden href="/signin-with-chatgpt?return_to=%2Fadmin.html">관리자 계정으로 로그인</a>
+<form class="account" id="approve" hidden><label>직원 또는 기기 이름<input name="label" maxlength="60" required></label><label>직원이 보낸 승인 코드<input name="code" autocomplete="off" required></label><button class="primary">이 기기 승인</button></form>
+<p id="notice" role="status"></p><ul id="devices"></ul></main></div><script type="module" src="/admin.js"></script></html>

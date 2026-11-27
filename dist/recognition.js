@@ -30,3 +30,18 @@ export async function readPhoto(photo,provider,analyze){
   if(!['openai','azure'].includes(provider))throw Error('무료 AI 영수증 인식 서비스가 연결되지 않았습니다. 사진은 보관됩니다.');
   return analyze(photo.blob);
 }
+
+// Cached rows retain their IDs when an already-claimed sibling is removed.
+export async function rowsForPhoto(photo,provider,analyze){
+  if(photo.receipts?.length && (provider===photo.recognitionProvider||provider==='unavailable'))
+    return photo.receipts;
+  const result=await readPhoto(photo,provider,analyze);
+  const entries=Array.isArray(result)?(result.length?result:[{manualReview:true}]):[result];
+  return Promise.all(entries.map(async (entry,index)=>{
+    if(entries.length===1)return {...entry,id:photo.id,hash:photo.hash,category:photo.category};
+    const identity=JSON.stringify([photo.hash,entry.date,entry.business,entry.total,entry.first,entry.approval,entry.approvedAt,entry.paidAt]);
+    const digest=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(identity));
+    const hash=Array.from(new Uint8Array(digest),byte=>byte.toString(16).padStart(2,'0')).join('');
+    return {...entry,id:photo.id+'-'+(index+1),hash,category:photo.category};
+  }));
+}
