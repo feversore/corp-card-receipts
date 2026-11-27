@@ -13,6 +13,8 @@ export function shortcutURL(page, run) {
     base.hash = kind + '/' + run;
     url.searchParams.set('x-' + kind, base.href);
   }
+  // Shortcuts treats form-encoded spaces as literal plus signs.
+  url.search = url.search.replaceAll('+', '%20');
   return url.href;
 }
 

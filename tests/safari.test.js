@@ -28,6 +28,17 @@ test('Safari cancel, failure, empty and obsolete callbacks preserve the selected
   assert.equal(url.searchParams.get('input'),'clipboard');assert.equal(new URL(url.searchParams.get('x-cancel')).hash,'#cancel/'+run);
 });
 
+test('Shortcuts receives percent-encoded spaces in the Korean shortcut name',()=>{
+  const page = 'https://example.org/a+b/safari-test.html';
+  const launch = new URL(shortcutURL(page, run));
+  // Inspect the actual wire value. URLSearchParams.get also decodes '+' as a space.
+  const rawName = /[?&]name=([^&]*)/.exec(launch.search)[1];
+  assert.equal(rawName, encodeURIComponent('파이언넷 영수증 판독'));
+  for (const kind of ['cancel', 'error']) {
+    assert.equal(launch.searchParams.get('x-'+kind), page+'#'+kind+'/'+run);
+  }
+});
+
 const executablePath=process.env.RECEIPT_TEST_CHROMIUM||chromium.executablePath();
 test('mobile browser simulation: edit photo selection, cancel, retry and list three receipts after cross-tab return', {skip:!existsSync(executablePath),timeout:60000},async t=>{
   const browser=await chromium.launch({executablePath,args:['--no-sandbox','--disable-dev-shm-usage']});
