@@ -1,5 +1,5 @@
 export const intranetOrigin = 'https://world.pionnet.co.kr:8096';
-export const intranetStart = intranetOrigin + '/main/Main.do';
+export const intranetStart = intranetOrigin + '/index.jsp';
 const endpoint = 'https://api.openai.com/v1/agents/sessions';
 const rules = [
   'Operate only the hosted browser at ' + intranetOrigin + '. No shell, APIs, navigation to other origins or credential extraction.',
