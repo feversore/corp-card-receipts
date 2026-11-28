@@ -31,5 +31,6 @@ export default {async fetch(request,env){
     return out({message:'지원하지 않는 요청입니다.'},404);
   }
   const path=url.pathname==='/'?'/index.html':['/web','/web/'].includes(url.pathname)?'/web/index.html':url.pathname,asset=ASSETS[path];if(!asset)return new Response('Not found',{status:404});
-  const bytes=Uint8Array.from(atob(asset.body),c=>c.charCodeAt(0));return new Response(request.method==='HEAD'?null:bytes,{headers:{'content-type':asset.type,'cache-control':'no-cache','x-content-type-options':'nosniff','referrer-policy':'same-origin','content-security-policy':path==='/paddle-compare-worker.js'?paddleWorkerPolicy:"default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self'; img-src 'self' blob: data:; connect-src 'self'; worker-src 'self' blob:; base-uri 'self'; form-action 'self'"}});
+  const budgetTestPolicy = "default-src 'none'; script-src 'self'; style-src 'self'; connect-src https://world.pionnet.co.kr:8096/budget/budgetMgmt.do; base-uri 'none'; form-action 'none'";
+  const bytes=Uint8Array.from(atob(asset.body),c=>c.charCodeAt(0));return new Response(request.method==='HEAD'?null:bytes,{headers:{'content-type':asset.type,'cache-control':'no-cache','x-content-type-options':'nosniff','referrer-policy':'same-origin','content-security-policy':path==='/web/budget-test.html'?budgetTestPolicy:path==='/paddle-compare-worker.js'?paddleWorkerPolicy:"default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self'; img-src 'self' blob: data:; connect-src 'self'; worker-src 'self' blob:; base-uri 'self'; form-action 'self'"}});
 }};
