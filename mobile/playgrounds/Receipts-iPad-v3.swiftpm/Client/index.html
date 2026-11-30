@@ -1,0 +1,743 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-CTgZyguaO2p/gFEPglkGDxjVJw+s4K7UN/ylOFZFzlA='; style-src 'unsafe-inline'; img-src blob: data:; media-src blob:; connect-src https://corp-card-receipts-demo.feversore.chatgpt.site/api/config https://corp-card-receipts-demo.feversore.chatgpt.site/api/device/approval https://corp-card-receipts-demo.feversore.chatgpt.site/api/device/lock https://corp-card-receipts-demo.feversore.chatgpt.site/api/device/unlock https://corp-card-receipts-demo.feversore.chatgpt.site/api/recognitions https://corp-card-receipts-demo.feversore.chatgpt.site/api/recognitions/; form-action 'none'; base-uri 'none'">
+<title>파이언넷 비용청구</title><style>:root{color-scheme:light;--ink:#181818;--muted:#575757;--line:#e5e5e5;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Noto Sans KR",sans-serif;font-size:16px;color:var(--ink);background:#f4f4f4;font-synthesis:none}
+*{box-sizing:border-box}body{margin:0}button,input{font:inherit;color:inherit}button{cursor:pointer;background:transparent;border:0;min-width:44px;min-height:44px;padding:8px}button:disabled{cursor:default}button:focus-visible,input:focus-visible,[tabindex]:focus-visible{outline:3px solid #343434;outline-offset:3px}[hidden]{display:none!important}.shell{max-width:520px;min-height:100dvh;margin:auto;background:white;display:flex;flex-direction:column;padding-top:env(safe-area-inset-top)}header{display:flex;align-items:center;gap:4px;min-height:76px;padding:12px 16px;background:white}header h1{font-size:1.2rem;line-height:1.5;letter-spacing:-.04em;margin:0;flex:1}header.centered{border-bottom:1px solid var(--line);min-height:96px;text-align:center}header.centered h1{font-size:1.5rem}.header-spacer{width:44px}.brand{display:flex;align-items:center;gap:7px;font-weight:750}.brand .icon{width:22px}.settings-button{margin-left:auto;display:flex;align-items:center;gap:6px;font-size:.85rem}.settings-button .icon{width:18px}.icon{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;flex:none}.icon-button{display:grid;place-items:center;margin-left:-8px}main{padding:10px 16px 24px;flex:1;min-width:0}.home-title{font-size:1.55rem;letter-spacing:-.055em;line-height:1.3;margin:18px 4px 18px}.categories{display:grid;gap:10px}.category{border:1px solid var(--line);border-radius:17px;display:flex;align-items:center;padding:6px 12px;gap:8px;min-height:66px}.category-label{display:flex;align-items:center;gap:17px;text-align:left;flex:1;padding:4px;min-width:0}.category strong{font-size:1.1rem;letter-spacing:-.035em}.category-icon{width:32px;height:32px;flex:none;display:grid;place-items:center}.category-icon .icon{width:32px;height:32px;stroke-width:2.4}.lunch{color:#ce6b06}.meet{color:#365ed1}.night{color:#833cc5}.plus{font-size:28px;line-height:1;display:grid;place-items:center;width:44px;height:44px;padding:0;flex:none}.photo-toolbar{display:flex;justify-content:flex-end;height:56px;align-items:flex-start;margin-bottom:4px}.photo-plus{border-radius:50%;background:#f4f4f4}.gallery{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}.thumbnail{position:relative;aspect-ratio:1;min-width:0}.thumbnail img{display:block;width:100%;height:100%;object-fit:cover;object-position:center;border-radius:7px;background:#efefef}.remove{position:absolute;top:0;right:0;width:44px;height:44px;padding:0;display:grid;place-items:start end}.remove span{display:grid;place-items:center;background:#222;color:#fff;border:1px solid white;width:24px;height:24px;margin:4px;border-radius:50%;font-size:20px;line-height:1}.primary,.secondary{display:block;width:100%;min-height:52px;text-align:center;border-radius:12px;font-weight:700;padding:13px 16px;line-height:1.5}.primary{background:#181818;color:#fff}.primary:disabled{background:#f1f1f1;color:#666}.secondary{background:#fff;border:1px solid #777}.text-button{text-decoration:underline;text-underline-offset:3px;padding:8px 4px}.inline-error{margin:26px 4px 8px;font-size:.95rem;line-height:1.6}.inline-error p{margin:0}.inline-error .text-button{display:block}.account{padding:38px 10px 0;display:grid;gap:26px}.account label{display:grid;gap:10px;font-size:1.1rem}.account input{border:1px solid #999;background:white;border-radius:9px;min-width:0;width:100%;min-height:56px;padding:12px;font-size:1rem}.account>.primary{margin-top:32px}.account .inline-error{margin:0;font-size:.9rem}.settings{gap:28px}.setting-row{display:flex;gap:12px;align-items:center;justify-content:space-between;min-height:52px;font-size:1rem;flex-wrap:wrap}.connection{display:flex;align-items:center;gap:12px}.connection i{width:12px;height:12px;border-radius:50%;background:#a6ed32;box-shadow:0 0 0 5px #effcda,0 0 12px #bde958}.card-row{gap:4px}.card-number{font-size:.9rem;font-variant-numeric:tabular-nums}.card-fields{display:grid;grid-template-columns:1fr 1fr;gap:20px}.card-fields label{font-size:.85rem}.settings-actions{display:grid;gap:16px;margin-top:70px}footer{position:sticky;bottom:0;padding:16px 20px max(20px,env(safe-area-inset-bottom));background:white;z-index:2}.receipts{list-style:none;padding:0;margin:4px 0;display:grid;gap:12px}.receipts li{border:1px solid var(--line);border-radius:16px;display:flex;align-items:center;gap:12px;padding:14px 12px;min-height:96px;flex-wrap:wrap}.receipt-detail{flex:1;min-width:90px;overflow-wrap:anywhere}.receipt-detail p{margin:0}.receipt-meta{font-size:.75rem;line-height:1.6;display:flex;gap:10px;flex-wrap:wrap}.receipt-detail strong{display:block;font-size:1rem;line-height:1.6;letter-spacing:-.04em}.business{font-size:.8rem;color:var(--muted);line-height:1.7}.amount{font-size:1rem;white-space:nowrap;max-width:100%;margin-left:auto}.overlay{position:fixed;inset:0;background:#0000001f;z-index:50;display:flex;align-items:center;justify-content:center;padding:8px}.attachment{width:224px;max-width:calc(100vw - 16px);background:#fff;border-radius:26px;padding:10px 12px;box-shadow:0 4px 15px #00000012;max-height:calc(100dvh - 16px);overflow:auto}.attachment.anchored{position:fixed}.menu-item{display:flex;align-items:center;gap:20px;width:100%;height:56px;text-align:left;padding:4px 10px}.menu-icon{width:36px;height:36px;background:#f3f3f3;border-radius:50%;display:grid;place-items:center;flex:none}.menu-icon .icon{width:22px;height:22px}.popup{background:white;border-radius:22px;max-width:calc(100vw - 48px);width:286px;padding:28px 22px 22px;box-shadow:0 4px 20px #00000008;text-align:center}.popup h2{font-size:1.15rem;line-height:1.5;margin:0 0 22px;word-break:keep-all}.popup .text-button{margin-top:8px}.error-screen{padding:110px 8px 24px;text-align:center;display:grid;gap:28px}.error-symbol{width:62px;height:62px;border:2px solid;border-radius:50%;display:grid;place-items:center;margin:auto;font-size:2.8rem}.error-screen p{margin:0;font-size:1.2rem;line-height:1.7}.error-screen .primary{margin-top:40px}.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+@media(min-width:560px){.shell{box-shadow:0 0 0 1px #eee}.account{padding-inline:20px}}
+@media(prefers-reduced-motion:no-preference){button{transition:background-color .12s}button:active{opacity:.7}}
+
+.error-dialog[open]{position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;margin:0;border:0;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom);background:white;color:inherit;overflow:auto;overscroll-behavior:contain}
+.error-dialog .error-screen{max-width:520px;margin:auto;padding-inline:24px}
+body:has(.error-dialog[open]){overflow:hidden}
+
+#error-message{white-space:pre-line}
+
+.receipt-camera{position:fixed;inset:0;border:0;margin:0;padding:0;max-width:none;max-height:none;width:100%;height:100%;background:#101010;color:white}
+.receipt-camera[open]{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px}
+.camera-top,.shoot-controls{width:min(100%,560px);display:grid;padding:0 14px}
+.camera-top{justify-content:end}
+.live-frame{width:min(100%,560px,calc((100dvh - 150px) * .8));aspect-ratio:4/5;outline:1px solid #888;background:black}
+.live-frame video{width:100%;height:100%;object-fit:cover}
+.shoot-controls{grid-template-columns:1fr 1fr 1fr;align-items:center}
+.shoot-controls [data-library]{justify-self:start}
+.shoot-controls .shutter{justify-self:center;border-radius:50%;width:60px;height:60px;background:white;border:4px double #222}
+.shoot-controls .shutter:disabled{opacity:.4}
+</style></head>
+<body><div id="app"></div><div id="announcement" class="sr" aria-live="polite"></div><script>'use strict';
+(()=>{
+// rules.js
+const categories = {lunch:'중식대', meet:'일반회의비', night:'야근식대'};
+const koreaDay = (now=new Date()) => new Date(now.getTime()+9*3600000).toISOString().slice(0,10);
+function validDate(s) {return typeof s==='string' && /^\d{4}-\d{2}-\d{2}$/.test(s) && Number.isFinite(Date.parse(s)) && new Date(s).toISOString().slice(0,10)===s;}
+function shiftMonth(m,n) {const d=new Date(m+'-01T00:00:00Z');d.setUTCMonth(d.getUTCMonth()+n);return d.toISOString().slice(0,7);}
+function period(date,day=koreaDay()) {if(!validDate(date))return 'unreadable';const m=date.slice(0,7);return day<m+'-26'?'waiting':day>shiftMonth(m,1)+'-15'?'expired':'eligible';}
+function cleanShop(value) {
+  // Replace printed symbols before compatibility folding can turn e.g. ™ into letters.
+  return String(value ?? '').replace(/[\p{P}\p{S}]+/gu, ' ').normalize('NFKC')
+    .replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+}
+const money = v => Number.isSafeInteger(v)&&v>=0&&v<=1000000000;
+function readable(r) {
+  return Boolean(validDate(r.date)&&/^\d{10}$/.test(r.business)&&cleanShop(r.merchant)&&/^\d{4}$/.test(r.first)&&money(r.total)&&r.total>0&&!r.manualReview &&
+    (r.net==null||money(r.net))&&(r.vat==null||money(r.vat))&&(r.net==null||r.vat==null||r.net+r.vat===r.total));
+}
+function normalize(r) {
+  const out={};for(const k of ['id','hash','category','date','business','merchant','first','approval','approvedAt','paidAt'])out[k]=typeof r[k]==='string'?r[k].slice(0,200):'';
+  out.business=out.business.replace(/\D/g,'');out.merchant=cleanShop(out.merchant);
+  for(const k of ['total','net','vat'])out[k]=r[k]??null;
+  out.cancelled=Boolean(r.cancelled);out.manualReview=Boolean(r.manualReview);
+  if(!/^\d{4,20}$/.test(out.approval))out.approval='';
+  for(const k of ['approvedAt','paidAt'])if(!/^(?:[01]\d|2[0-3]):[0-5]\d(?::[0-5]\d)?$/.test(out[k]))out[k]='';
+  return out;
+}
+function duplicate(a,b) {
+  if(a.owner!==b.owner||a.last!==b.last||a.first!==b.first)return '';
+  if(a.hash&&a.hash===b.hash)return 'same';
+  if(a.date!==b.date||a.total!==b.total||!a.business||a.business!==b.business)return '';
+  if(!a.approval||!b.approval)return 'suspect';
+  if(a.approval!==b.approval)return '';
+  for(const k of ['approvedAt','paidAt'])if(a[k]&&b[k]&&a[k].slice(0,Math.min(a[k].length,b[k].length))!==b[k].slice(0,Math.min(a[k].length,b[k].length)))return 'suspect';
+  return 'same';
+}
+function classify(r,card,records,day=koreaDay()) {
+  if(!/^\d{4}$/.test(r.first))return {status:'unreadable',reason:'영수증의 카드번호 앞 4자리를 확인할 수 없습니다. 카드번호 줄이 선명하게 보이도록 다시 촬영해 주세요.'};
+  if(!readable(r))return {status:'unreadable',reason:'영수증을 읽지 못했습니다. 사진을 다시 선택해 주세요.'};
+  if(r.cancelled)return {status:'excluded',reason:'취소·환불 전표입니다.'};
+  if(r.first!==card.first)return {status:'excluded',reason:`영수증에서 읽은 앞 4자리(${r.first})와 등록한 앞 4자리(${card.first})가 다릅니다. 영수증의 카드번호 줄과 앱에 등록한 번호를 확인해 주세요.`};
+  const candidate={...r,owner:card.owner,last:card.last};
+  const same=records.find(x=>x.id!==r.id&&!x.match&&duplicate(candidate,x)==='same');
+  if(same)return {status:'excluded',reason:'이미 담거나 등록한 영수증입니다.',match:same.id};
+  const suspect=records.find(x=>x.id!==r.id&&!x.match&&duplicate(candidate,x)==='suspect');
+  if(suspect)return {status:'excluded',reason:'다른 영수증과 중복이 의심됩니다.',match:suspect.id};
+  const status=period(r.date,day);
+  return {status:status==='expired'?'excluded':status,reason:status==='expired'?'청구 기간이 마감되었습니다.':status==='waiting'?'해당 사용월의 26일부터 등록할 수 있습니다.':''};
+}
+function countsMatch(total,results) {return total===results.length&&new Set(results.map(x=>x.id)).size===total&&results.every(r=>['unreadable','eligible','waiting','excluded'].includes(r.status));}
+const sum = rows => rows.reduce((n,r)=>n+r.total,0);
+function rowDifferences(expected,actual,card,claimant) {
+  if(!actual)return ['청구 행'];
+  const fields={claimant:'청구인',date:'사용일',business:'사업자번호',category:'계정항목',total:'합계',usage:'사용구분',last:'카드번호 뒤 4자리'};
+  const values={...expected,claimant,usage:`법인(${card.last})`,last:card.last};
+  const differences=Object.keys(fields).filter(k=>actual[k]!==values[k]).map(k=>fields[k]);
+  if(cleanShop(actual.merchant)!==cleanShop(expected.merchant))differences.push('상호');
+  if(!money(actual.net))differences.push('공급가액');
+  if(!money(actual.vat))differences.push('부가세');
+  if(actual.net+actual.vat!==actual.total)differences.push('공급가액과 부가세의 합');
+  return differences;
+}
+function rowMatches(expected,actual,card,claimant) {
+  return rowDifferences(expected,actual,card,claimant).length===0;
+}
+function reconcile(before,after,expected,card,claimant) {
+  const ids=new Set(before.rows.map(r=>r.key));
+  if(ids.size!==before.rows.length||new Set(after.rows.map(r=>r.key)).size!==after.rows.length)return {state:'uncertain'};
+  for(const old of before.rows){const live=after.rows.find(r=>r.key===old.key);if(!live||JSON.stringify(live)!==JSON.stringify(old))return {state:'uncertain'};}
+  const added=after.rows.filter(r=>!ids.has(r.key));const remaining=[...expected],matched=[];
+  for(const row of added){const candidates=remaining.filter(r=>rowMatches(r,row,card,claimant));if(!candidates.length||(candidates.length>1&&added.length!==expected.length))return {state:'uncertain'};const r=candidates[0];matched.push({id:r.id,key:row.key});remaining.splice(remaining.indexOf(r),1);}
+  if(after.total-before.total!==sum(added))return {state:'uncertain'};
+  return {state:remaining.length?'partial':'done',matched,missing:remaining};
+}
+
+// local.js
+const name='corp-card-receipts.v2';
+const fresh=(owner,epoch=0)=>({owner,epoch,batchId:crypto.randomUUID(),revision:0,photos:[],plan:null,job:null,lastCategory:'lunch'});
+class Local {
+  constructor(dbName=name,{keepUnreadable=false}={}){this.name=dbName;this.keepUnreadable=keepUnreadable;this.channel=typeof BroadcastChannel!=='undefined'?new BroadcastChannel(dbName):null;}
+  async db(){if(this.database)return this.database;this.database=await new Promise((resolve,reject)=>{const r=indexedDB.open(this.name,1);r.onupgradeneeded=()=>r.result.createObjectStore('batches',{keyPath:'owner'});r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error);});return this.database;}
+  async read(owner){const db=await this.db();return new Promise((resolve,reject)=>{const r=db.transaction('batches').objectStore('batches').get(owner);r.onsuccess=()=>resolve(r.result||fresh(owner));r.onerror=()=>reject(r.error);});}
+  async change(owner,fn){const db=await this.db();return new Promise((resolve,reject)=>{const tx=db.transaction('batches','readwrite'),s=tx.objectStore('batches'),request=s.get(owner);let result,error;request.onsuccess=()=>{try{result=fn(request.result||fresh(owner));s.put(result);}catch(e){error=e;tx.abort();}};tx.oncomplete=()=>{this.channel?.postMessage({owner});resolve(result);};tx.onabort=()=>reject(error||tx.error);tx.onerror=()=>reject(tx.error);});}
+  sync(owner,epoch){
+    return this.change(owner,s=>{
+      if(s.epoch!==epoch)return fresh(owner,epoch);
+      if(!s.job&&s.plan&&s.photos.some(p=>p.result&&!['openai','azure'].includes(p.recognitionProvider))){
+        s.plan=null;
+        s.revision++;
+      }
+      return s;
+    });
+  }
+  add(owner,epoch,photos,category){return this.change(owner,s=>{if(s.epoch!==epoch)throw Error('사진 목록이 초기화되었습니다.');const hashes=new Set(s.photos.map(p=>p.hash));for(const p of photos)if(!hashes.has(p.hash)){s.photos.push({...p,category});hashes.add(p.hash);}s.lastCategory=category;s.revision++;s.plan=null;return s;});}
+  remove(owner,id){return this.change(owner,s=>{s.photos=s.photos.filter(p=>p.id!==id);s.revision++;s.plan=null;return s;});}
+  analysis(owner,snapshot,byPhoto,plan,provider){
+    return this.change(owner,s=>{
+      if(s.epoch!==snapshot.epoch||s.revision!==snapshot.revision||s.batchId!==snapshot.batchId)throw Error('사진 목록이 변경되었습니다. 다시 업로드해 주세요.');
+      const results=new Map(plan.results.map(r=>[r.id,r]));
+      s.photos=s.photos.flatMap(photo=>{
+        const receipts=byPhoto.get(photo.id).filter(r=>results.get(r.id).status!=='unreadable');
+        return receipts.length?[{...photo,result:null,receipts,recognitionProvider:provider}]:this.keepUnreadable?[{...photo,result:null,receipts:null,recognitionProvider:null}]:[];
+      });
+      s.plan=plan;
+      return s;
+    });
+  }
+  job(owner,job){return this.change(owner,s=>{if(!job||(job.epoch===s.epoch&&job.batchId===s.batchId))s.job=job;return s;});}
+  complete(owner,job){return this.change(owner,s=>{const done=new Set(job.receiptIds);s.photos=s.photos.flatMap(p=>{
+    if(!p.receipts)return done.has(p.id)?[]:[p];
+    const receipts=p.receipts.filter(r=>!done.has(r.id));
+    return receipts.length?[{...p,receipts}]:[];
+  });s.plan=null;s.job=null;s.batchId=crypto.randomUUID();s.revision++;return s;});}
+  reset(owner,epoch){return this.change(owner,()=>fresh(owner,epoch));}
+}
+async function photo(file){if(file.size>25*1024*1024)throw Error('25MB 이하의 영수증 이미지를 선택해 주세요.');const bytes=await file.arrayBuffer();const hash=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)),b=>b.toString(16).padStart(2,'0')).join('');return {id:crypto.randomUUID(),hash,blob:file,created:new Date().toISOString()};}
+
+// recognition.js
+// Keep the original for retry. The AI service accepts one JPEG or PNG of up to 4 MiB.
+const maxBytes=4*1024*1024;
+
+async function receiptImage(blob){
+  if(['image/jpeg','image/png'].includes(blob.type)&&blob.size<=maxBytes)return blob;
+  const url=URL.createObjectURL(blob);
+  try{
+    const image=new Image();
+    image.src=url;
+    try{await image.decode();}catch{throw Error('이 사진 형식을 열 수 없습니다. JPEG 또는 PNG 사진을 선택해 주세요.');}
+    const canvas=document.createElement('canvas');
+    let scale=Math.min(1,4096/Math.max(image.naturalWidth,image.naturalHeight));
+    for(let attempt=0;attempt<6;attempt++){
+      canvas.width=Math.max(1,Math.round(image.naturalWidth*scale));
+      canvas.height=Math.max(1,Math.round(image.naturalHeight*scale));
+      const ctx=canvas.getContext('2d');
+      if(!ctx)break;
+      ctx.fillStyle='#fff';ctx.fillRect(0,0,canvas.width,canvas.height);
+      ctx.drawImage(image,0,0,canvas.width,canvas.height);
+      const jpeg=await new Promise(resolve=>canvas.toBlob(resolve,'image/jpeg',.9));
+      if(jpeg&&jpeg.size<=maxBytes)return jpeg;
+      scale*=.78;
+    }
+    throw Error('인식용 사진을 준비하지 못했습니다. 원본은 보관됩니다.');
+  }finally{URL.revokeObjectURL(url);}
+}
+
+async function readPhoto(photo,provider,analyze){
+  if(['openai','azure'].includes(photo.recognitionProvider)&&(provider===photo.recognitionProvider||provider==='unavailable')&&photo.result)return photo.result;
+  if(!['openai','azure'].includes(provider))throw Error('무료 AI 영수증 인식 서비스가 연결되지 않았습니다. 사진은 보관됩니다.');
+  return analyze(photo.blob);
+}
+
+// Cached rows retain their IDs when an already-claimed sibling is removed.
+async function rowsForPhoto(photo,provider,analyze){
+  if(photo.receipts?.length && (provider===photo.recognitionProvider||provider==='unavailable'))
+    return photo.receipts;
+  const result=await readPhoto(photo,provider,analyze);
+  const entries=Array.isArray(result)?(result.length?result:[{manualReview:true}]):[result];
+  return Promise.all(entries.map(async (entry,index)=>{
+    if(entries.length===1)return {...entry,id:photo.id,hash:photo.hash,category:photo.category};
+    const identity=JSON.stringify([photo.hash,entry.date,entry.business,entry.total,entry.first,entry.approval,entry.approvedAt,entry.paidAt]);
+    const digest=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(identity));
+    const hash=Array.from(new Uint8Array(digest),byte=>byte.toString(16).padStart(2,'0')).join('');
+    return {...entry,id:photo.id+'-'+(index+1),hash,category:photo.category};
+  }));
+}
+
+// icons.js
+const paths={
+ receipt:'<path d="M5 3h14v18l-2.4-1.6-2.2 1.6-2.4-1.6-2.3 1.6-2.3-1.6L5 21z"/><path d="M8.4 8h7.2m-7.2 4h7.2m-7.2 4h3.5"/>',
+ camera:'<path d="M3.5 7h4l1.6-2.5h5.8L16.5 7h4v12.5h-17z"/><circle cx="12" cy="13" r="3.3"/>',
+ chevron:'<path d="m9 5 7 7-7 7"/>', back:'<path d="m14 5-7 7 7 7"/>',
+ gear:'<path d="m10 3-.6 2.1-1.7.9-2.1-.6-1.9 3.2 1.6 1.5v2.1l-1.6 1.6 1.9 3.3 2.1-.6 1.8 1 .5 2.2h4l.6-2.2 1.7-1 2.1.6 1.9-3.3-1.6-1.6v-2.1l1.6-1.5-1.9-3.2-2.1.6-1.7-.9L14 3z"/><circle cx="12" cy="11.7" r="3"/>',
+ meet:'<circle cx="8" cy="8" r="2.7"/><path d="M2.3 18c.2-3.3 2.2-5.3 5.7-5.3s5.5 2 5.8 5.3M16 6.2a2.6 2.6 0 0 1 0 5.1m.3 2.3c2.8.2 4.5 1.8 5 4.4M3 20.2h18"/>',
+ lunch:'<path d="M2 11.5h20c-.7 4.1-4.2 7.3-10 7.3s-9.3-3.2-10-7.3zm6.6 9h7M6.9 8.3c-1.5-2.1 1.8-2.6.4-4.8M12 8.3c-1.5-2.1 1.8-2.6.4-4.8M17 8.3c-1.5-2.1 1.8-2.6.4-4.8"/>',
+ night:'<path d="M2.2 13.1h19.6c-.7 3.6-4.1 6.4-9.8 6.4s-9.1-2.8-9.8-6.4zM9 21.2h6M13.4 3a4.3 4.3 0 1 0 4.9 5.6A4.5 4.5 0 0 1 13.4 3zM6.5 5.5v3m-1.5-1.5h3"/>',
+ clock:'<circle cx="12" cy="12" r="8.2"/><path d="M12 7v5l3.2 1.7"/>', alert:'<path d="m12 3 9 17H3L12 3zM12 9v4m0 3v.1"/>', check:'<circle cx="12" cy="12" r="8.6"/><path d="m7.8 12 2.8 2.9 5.7-6"/>',
+ layers:'<path d="M5 5h13v13H5zM8.5 21h13V8"/>', photos:'<rect x="3" y="4.5" width="18" height="15" rx="2"/><circle cx="8" cy="9" r="1.2"/><path d="m4 17 5-5 4 3 3.5-4 4 4"/>'
+};
+let sequence=0;
+const icon=n=>{
+  const colors={lunch:['#eea22d','#c66009'],meet:['#4787ee','#3947b2'],night:['#aa6cdd','#6c25b4']}[n],id='icon-gradient-'+(++sequence);
+  const defs=colors?'<defs><linearGradient id="'+id+'" x2="0" y2="1"><stop stop-color="'+colors[0]+'"/><stop offset="1" stop-color="'+colors[1]+'"/></linearGradient></defs>':'';
+  return '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">'+defs+'<g'+(colors?' stroke="url(#'+id+')"':'')+'>'+paths[n]+'</g></svg>';
+};
+
+
+// device.js
+// Installed clients call typed native operations. No password is kept in web storage.
+
+const calls=new Map();
+window.receiptNativeReply=(id,result,error)=>{
+  const done=calls.get(id);if(!done)return;
+  calls.delete(id);clearTimeout(done.timer);
+  if(error)done.reject(Error(error));else done.resolve(result);
+};
+function call(command,args={}){
+  return new Promise((resolve,reject)=>{
+    const id=crypto.randomUUID();
+    const timer=setTimeout(()=>{calls.delete(id);reject(Error('기기 연결이 지연되었습니다. 다시 시도해 주세요.'));},30000);
+    calls.set(id,{resolve,reject,timer});
+    const payload=JSON.stringify({id,command,args});
+    if(window.webkit?.messageHandlers?.receiptDevice)window.webkit.messageHandlers.receiptDevice.postMessage(payload);
+    else window.prompt('receipt-device',payload);
+  });
+}
+const pause=ms=>new Promise(resolve=>setTimeout(resolve,ms));
+async function waitFor(read, pendingReason){
+  const end=Date.now()+15000;
+  let reason;
+  do{
+    try{
+      const value=await read();
+      const message=pendingReason(value);
+      if(!message)return value;
+      reason=Error(message);
+    }catch(e){reason=e;}
+    await pause(160);
+  }while(Date.now()<end);
+  throw reason;
+}
+const failAuth=()=>Object.assign(Error('인트라넷에 다시 로그인해 주세요.'),{code:'AUTH'});
+const get=key=>JSON.parse(localStorage.getItem('device:'+key)||'null');
+const put=(key,value)=>localStorage.setItem('device:'+key,JSON.stringify(value));
+function deviceAPI(remote){
+  let user,known=get('account'),running=null;
+  const stepNames={
+    probe:'로그인 상태 확인', logout:'로그아웃', budgetReady:'월 예산 목록 확인',
+    budget:'월 예산 선택', snapshot:'전체청구내역 조회', add:'청구 행 추가',
+    rowReady:'추가된 행 확인', calendar:'사용일 달력 열기', year:'사용 연도 선택',
+    month:'사용 월 선택', day:'사용일 선택', fill:'청구 항목 입력',
+    readDraft:'입력값 대조', save:'저장'
+  };
+  async function action(op,args={},view='primary'){
+    const menu=['비용관리 메뉴','비용청구 메뉴'][args.index];
+    const step=op==='menu'||op==='menuReady'?menu:stepNames[op];
+    const invoke=()=>call('action',{view,op,...args});
+    try{
+      // The installed driver throws this lookup error before clicking a date control.
+      if(['calendar','year','month','day'].includes(op)){
+        const end=Date.now()+5000;
+        for(;;){
+          try{return await invoke();}
+          catch(e){
+            if(e.message!=='인트라넷 화면 구성을 확인해 주세요.'||Date.now()>=end)throw e;
+            await pause(160);
+          }
+        }
+      }
+      return await invoke();
+    }catch(e){
+      const context=view==='verify'?'별도 화면 재조회 · ':'';
+      throw Error(context+step+' 단계에서 중단되었습니다. '+e.message);
+    }
+  }
+  const navigate=(path,view='primary')=>call('navigate',{path,view});
+  async function authenticate(credentials, view='primary'){
+    await navigate(credentials?'login':'home',view);
+    let info=await waitFor(()=>action('probe',{},view),v=>!v&&'로그인 화면을 확인할 수 없습니다.');
+    if(credentials&&!info.login){
+      await action('logout',{},view);
+      info=await waitFor(()=>action('probe',{},view),v=>!v?.login&&'로그인 입력 화면이 열리지 않았습니다.');
+    }
+    if(info.login){
+      try{await call('signIn',{view,...credentials});info=await waitFor(()=>action('probe',{},view),v=>!v?.identity&&'로그인한 직원을 확인할 수 없습니다.');}
+      catch{throw failAuth();}
+    }
+    if(known&&info.identity!==known.identity){
+      const previous=get(known.owner+'/job');
+      if(!credentials||(previous&&!['done','cancelled'].includes(previous.status)))throw failAuth();
+    }
+    if(credentials)await call('remember',credentials);
+    const owner=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(info.identity))),x=>x.toString(16).padStart(2,'0')).join('');
+    known={owner,...info,login:credentials?.login||known?.login};put('account',known);
+    user={...known,card:get(owner+'/card'),epoch:get(owner+'/epoch')||0,connected:true};
+    return user;
+  }
+  const read=key=>get(user.owner+'/'+key);
+  const write=(key,v)=>put(user.owner+'/'+key,v);
+  async function openBudget(j,view){
+    await authenticate(null,view);
+    const args={identity:user.identity,claimant:user.claimant,month:j.month};
+    const act=(op,fields)=>action(op,{...args,...fields},view);
+    for(let index=0;index<2;index++){
+      await waitFor(()=>act('menuReady',{index}),v=>!v&&['비용관리 메뉴를 찾지 못했습니다.','비용청구 메뉴를 찾지 못했습니다.'][index]);
+      await act('menu',{index});
+    }
+    await waitFor(()=>act('budgetReady'),v=>!v&&j.month+' 사용월의 팀별월정기예산/전략기획팀 항목을 선택할 수 없습니다.');await act('budget');await waitFor(()=>act('snapshot'),v=>!v&&'전체청구내역이 열리지 않았습니다.');
+    return act;
+  }
+  async function run(j){
+    const lock={month:j.month,job:j.id};
+    let acquired=false;
+    try{
+      await remote('/device/lock',lock);acquired=true;
+      const act=await openBudget(j,'primary');
+      const live=await act('snapshot');
+      if(!j.attempted){
+        if(j.rows.some(r=>period(r.date)!=='eligible'))throw Error('해당 사용월의 청구 기간을 확인해 주세요.');
+        if(live.rows.some(a=>j.rows.some(r=>a.claimant===user.claimant&&a.last===j.card.last&&a.date===r.date&&a.business===r.business&&a.total===r.total)))throw Error('인트라넷에 같은 거래 후보가 있습니다.');
+        for(const row of j.rows){
+          const index=await act('add');const fields={index,date:row.date};
+          await waitFor(()=>act('rowReady',fields),v=>!v&&'추가한 청구 행이 열리지 않았습니다.');
+          for(const op of ['calendar','year','month','day'])await act(op,fields);
+          await act('fill',{...fields,row,last:j.card.last});
+          await waitFor(()=>act('readDraft',fields),actual=>{
+            const differences=rowDifferences(row,actual,j.card,user.claimant);
+            if(!differences.length)return '';
+            return row.date+' 영수증의 입력값을 확인해 주세요. 확인이 필요한 항목은 '+differences.join(', ')+'입니다.';
+          });
+        }
+        const inspect=await openBudget(j,'verify');
+        if(JSON.stringify(await inspect('snapshot'))!==JSON.stringify(live))throw Error('청구 내역이 변경되었습니다. 다시 확인해 주세요.');
+        if(j.rows.some(r=>period(r.date)!=='eligible'))throw Error('청구 기간이 지났습니다.');
+        j.before=live;j.attempted=true;j.status='verifying';write('job',j);
+        await act('save');
+      }
+      // Reopen in a separate view. A lost response never triggers a second save.
+      const deadline=Date.now()+20000;
+      do{
+        const inspect=await openBudget(j,'verify');
+        const check=reconcile(j.before,await inspect('snapshot'),j.rows,j.card,user.claimant);
+        if(check.state==='done'){await remote('/device/unlock',lock);acquired=false;j.status='done';j.error=null;delete j.before;write('job',j);return;}
+        await pause(750);
+      }while(Date.now()<deadline);
+      throw Error('저장 결과를 확정할 수 없습니다. 인트라넷 등록 내역을 확인해 주세요.');
+    }catch(e){if(acquired&&!j.attempted){try{await remote('/device/unlock',lock);}catch{}}j.status=e.code==='AUTH'?'reauth':j.attempted?'uncertain':'failed';j.error={message:e.message};write('job',j);}
+  }
+  const start=j=>{if(!running)running=run(j).finally(()=>{running=null;});return j;};
+  return async function api(path,body,method){
+    if(path==='/config')return remote(path);
+    if(path==='/device/approval'&&user)return remote(path,{});
+    if(path==='/login')return {user:await authenticate(body)};
+    if(path==='/session'){
+      if(!known)throw failAuth();
+      if(!user)await authenticate(null);
+      const job=read('job');return {user,jobs:job?[job]:[]};
+    }
+    if(!user)throw failAuth();
+    if(path==='/connection')return {user:await authenticate(null)};
+    const job=read('job'),pending=job&&!['done','cancelled'].includes(job.status);
+    if(path==='/card'||path==='/reset'){
+      if(pending)throw Error('진행 중인 등록 결과를 먼저 확인해 주세요.');
+      if(path==='/card'){
+        if(![body.first,body.last].every(s=>/^\d{4}$/.test(s)))throw Error('카드 앞·뒤 네 자리를 확인해 주세요.');
+        user.card={owner:user.owner,...body};write('card',user.card);
+      }else{
+        write('completed',[]);
+        write('job',null);
+        user.epoch++;
+        write('epoch',user.epoch);
+      }
+      write('plan',null);return {user};
+    }
+    if(path==='/plans'){
+      if(pending||!user.card||body.epoch!==user.epoch)throw Error('진행 중인 작업을 확인해 주세요.');
+      const results=[],history=read('completed')||[];
+      for(const raw of body.rows){
+        const row=normalize(raw);
+        if(!categories[row.category])throw Error('계정항목을 확인해 주세요.');
+        results.push({...row,...classify(row,user.card,[...history,...results]),owner:user.owner,last:user.card.last});
+      }
+      const plan={id:crypto.randomUUID(),results,epoch:user.epoch,batchId:body.batchId};write('plan',plan);return plan;
+    }
+    if(path==='/jobs'){
+      if(job?.planId===body.planId)return job;
+      if(pending)throw Error('이전 등록 결과를 먼저 확인해 주세요.');
+      const p=read('plan');if(!p||p.id!==body.planId||p.epoch!==user.epoch)throw Error('영수증 목록을 다시 확인해 주세요.');
+      const rows=p.results.filter(r=>r.status==='eligible');
+      if(!rows.length||new Set(rows.map(r=>r.date.slice(0,7))).size!==1)throw Error('등록할 사용월을 확인해 주세요.');
+      const next={id:crypto.randomUUID(),planId:p.id,epoch:p.epoch,batchId:p.batchId,card:user.card,rows,month:rows[0].date.slice(0,7),receiptIds:rows.map(r=>r.id),status:'queued'};
+      write('job',next);return start(next);
+    }
+    if(!job||!path.startsWith('/jobs/'+job.id))throw Error('등록 작업을 찾을 수 없습니다.');
+    const op=path.split('/')[3];
+    if(op==='cancel-unsent'){
+      if(running||job.attempted)throw Error('등록 결과를 먼저 확인해 주세요.');
+      await remote('/device/unlock',{month:job.month,job:job.id});write('job',null);return {cancelled:true};
+    }
+    if(op==='notice'){
+      if(job.status!=='done'||job.notified)return {show:false};
+      const saved=(read('completed')||[]).filter(r=>period(r.date)!=='expired');write('completed',[...saved,...job.rows.filter(r=>!saved.some(s=>s.id===r.id))]);
+      job.notified=true;write('job',job);void call('notify',{job:job.id}).catch(()=>{});return {show:true};
+    }
+    if(op==='retry'&&job.status!=='done'){job.status='queued';write('job',job);}
+    if(['queued','verifying'].includes(job.status))start(job);
+    return job;
+  };
+}
+
+// app.js
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const button=(action,label,cls='',extra='')=>'<button type="button" data-act="'+action+'" class="'+cls+'" '+extra+'>'+label+'</button>';
+const errorText=e=>e.message||'처리하지 못했습니다. 다시 시도해 주세요.';
+async function request(path,body,method=body?'POST':'GET'){
+  const res=await fetch('/api'+path,{method,credentials:'same-origin',headers:body?{'content-type':'application/json'}:{},body:body?JSON.stringify(body):undefined});
+  let data;try{data=await res.json();}catch{throw Error('서버 연결을 확인해 주세요.');}
+  if(!res.ok)throw Object.assign(Error(data.message),{code:data.code});return data;
+}
+async function createApp({root=document.querySelector('#app'),api=request,storage=new Local(undefined,{keepUnreadable:true}),recognize,installed=false,hosted=false,readOnly=false,onReauthenticate}={}){
+  let user=null,batch=null,page='login',menu=null,category='lunch',busy=false,error='',popup=null,editing=false,config={ocr:'unavailable'},pollTimer,disposed=false,urls=[];
+  const localHint=()=>{try{return localStorage.getItem('receiptOwnerV2');}catch{return null;}};
+  const setHint=id=>{if(!hosted)try{localStorage.setItem('receiptOwnerV2',id);}catch{}};
+  const live=document.getElementById('announcement');
+  const announce=s=>{if(live)live.textContent=s;};
+  const eligible=()=>batch?.plan?.results.filter(r=>r.status==='eligible')||[];
+  const unresolved=()=>batch?.job&&batch.job.status!=='done';
+  const resumeKey=key=>'receipt-screen:'+user.owner+':'+key;
+  function resumePage(key){
+    if(!eligible().some(row=>row.category===key))return 'photos';
+    if(batch.job)return 'review';
+    try{
+      const saved=JSON.parse(localStorage.getItem(resumeKey(key)));
+      if(saved?.plan===batch.plan.id&&saved.page==='photos')return 'photos';
+    }catch{}
+    return 'review';
+  }
+  function rememberPage(){
+    if(!batch?.plan||!['photos','review'].includes(page))return;
+    try{localStorage.setItem(resumeKey(batch.lastCategory),JSON.stringify({plan:batch.plan.id,page}));}catch{}
+  }
+  function route(next,replace=false){page=next;rememberPage();history[replace?'replaceState':'pushState']({page:next},'','#'+next);error='';render();root.querySelector('h1')?.focus();}
+  function release(){for(const url of urls)URL.revokeObjectURL(url);urls=[];}
+  function fields(card){return '<label>앞 4자리<input name="first" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" required autocomplete="off" value="'+esc(card?.first)+'"></label><label>뒤 4자리<input name="last" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" required autocomplete="off" value="'+esc(card?.last)+'"></label>';}
+  function dismissError(){
+    error='';
+    const dialog=root.querySelector('.error-dialog');
+    dialog?.close();
+    dialog?.remove();
+    syncNativeForm();
+    (root.querySelector('footer button:enabled, form input, .photo-plus')||root.querySelector('header button'))?.focus();
+  }
+  function showErrorDialog(){
+    const dialog=document.createElement('dialog');
+    dialog.className='error-dialog';
+    dialog.setAttribute('role','alertdialog');
+    dialog.setAttribute('aria-labelledby','error-title');
+    dialog.setAttribute('aria-describedby','error-message');
+    const label=({photos:'영수증 사진으로 돌아가기',review:hosted?'등록 예정 목록으로 돌아가기':'영수증 이력 목록으로 돌아가기'})[page]||'돌아가기';
+    const reconnect=user?.connected===false&&['photos','review'].includes(page);
+    dialog.innerHTML='<header class="centered"><h1 id="error-title">오류</h1></header>'+
+      '<div class="error-screen"><span class="error-symbol" aria-hidden="true">!</span><p id="error-message">'+esc(error)+'</p>'+
+      (reconnect?button('reauth','다시 로그인','primary'):'')+button('error-back',label,reconnect?'secondary':'primary')+'</div>';
+    dialog.addEventListener('cancel',event=>{event.preventDefault();dismissError();});
+    root.append(dialog);
+    dialog.showModal();
+  }
+  let approval=null;
+  let returnAfterLogin=null;
+  async function checkApproval(){
+    if(installed&&config.deviceApproval)approval=await api('/device/approval',{});
+  }
+  function render(){
+    release();if(!user&&page!=='login')page='login';if(user&&!user.card&&!['login','card'].includes(page))page='card';
+    if(page==='review'&&!eligible().length)page=batch?.photos.length?'photos':'home';
+    if(user && page==='approval' && approval?.approved) page='photos';
+    let header='',body='',footer='';
+    if(page==='login'){
+      header='<h1 tabindex="-1">인트라넷 로그인</h1>';
+      body='<form id="login-form" class="account"><label>아이디<input name="login" autocomplete="username" maxlength="100" required value="'+esc(user?.login||'')+'"></label><label>비밀번호<input name="password" type="password" autocomplete="current-password" maxlength="256" required></label>'+'<button class="primary" '+(busy?'disabled':'')+'>'+(busy?'로그인 중':'로그인')+'</button></form>';
+      if(hosted){body=button('reauth','인트라넷 로그인','primary');}
+      else if(!installed&&config.deviceOnly){
+        body='<p>회사 인트라넷 로그인은 휴대폰 설치 앱에서 진행합니다.</p>'+(config.androidDownload?'<a class="primary" href="/downloads/receipts-android.apk" download>안드로이드 앱 다운로드</a>':'')+'<p><a href="/admin.html">관리자 기기 승인</a></p>';
+      }
+    }else if(page==='approval'){
+      header='<h1>기기 승인</h1>';
+      const code=approval.code.match(/.{1,4}/g).join('-');
+      body='<p>이 코드를 사내 메신저로 관리자에게 보내주세요.</p><p><strong>'+esc(code)+'</strong></p>'+
+        button('copy-code','코드 복사','secondary')+button('check-approval','승인 확인','primary',busy?'disabled':'');
+    }else if(page==='card'){
+      header='<h1 tabindex="-1">법인카드 등록</h1>';body='<form id="card-form" class="account">'+fields(user.card)+'<button class="primary" '+(busy?'disabled':'')+'>등록</button></form>';
+    }else if(page==='home'){
+      header='<span class="brand"><img src="data:image/png;base64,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" width="28" height="28" alt="">파이언넷 비용청구</span>'+button('settings',icon('gear')+'<span>설정</span>','settings-button','aria-label="설정"');
+      body='<h1 class="home-title" tabindex="-1">영수증 등록</h1><div class="categories">'+Object.entries(categories).map(([key,name])=>'<div class="category"><button data-act="category" data-category="'+key+'" class="category-label"><span class="category-icon '+key+'">'+icon(key)+'</span><strong>'+name+'</strong></button>'+button('add','＋','plus','data-category="'+key+'" aria-label="'+name+' 영수증 추가"')+'</div>').join('')+'</div>';
+    }else if(page==='settings'){
+      header=button('home',icon('back'),'icon-button','aria-label="영수증 등록으로 돌아가기"')+'<h1 tabindex="-1">설정</h1><span class="header-spacer"></span>';
+      body='<form id="settings-form" class="account settings"><div class="setting-row"><span>인트라넷 연결</span><span class="connection" aria-label="'+(user.connected?'인트라넷 연결됨':'재인증 필요')+'">'+(readOnly?'판독 시험':user.connected?'<i aria-hidden="true"></i><span aria-hidden="true">ON</span>':button('reauth','다시 로그인','text-button'))+'</span></div>'+
+        (editing?'<div class="card-fields">'+fields(user.card)+'</div>':'<div class="setting-row card-row"><span>법인카드</span><span class="card-number">'+esc(user.card.first)+' •••• •••• '+esc(user.card.last)+'</span>'+button('edit-card','수정','text-button')+'</div>')+
+        '<div class="settings-actions"><button class="primary" '+(busy?'disabled':'')+'>설정 저장</button>'+button('reset','사용내역 초기화','secondary',busy?'disabled':'')+'</div></form>';
+    }else if(page==='photos'){
+      header=button('home',icon('back'),'icon-button','aria-label="계정항목 선택으로 돌아가기"')+'<h1 tabindex="-1">영수증 사진</h1>';
+      body='<div class="photo-toolbar">'+button('add','＋','plus photo-plus','aria-label="'+categories[batch.lastCategory]+' 영수증 추가" '+(busy?'disabled':''))+'</div><div class="gallery">'+batch.photos.map((p,i)=>{const url=URL.createObjectURL(p.blob);urls.push(url);return '<div class="thumbnail"><img src="'+url+'" alt="'+categories[p.category]+' 영수증 사진 '+(i+1)+'">'+button('remove','<span aria-hidden="true">×</span>','remove','data-id="'+p.id+'" aria-label="'+(i+1)+'번째 영수증 사진 삭제" '+(busy?'disabled':''))+'</div>';}).join('')+'</div>';
+      if(installed)body+='<p>같은 계정항목의 영수증을 한 사진에 담을 수 있습니다. 영수증이 겹치지 않고 글자가 선명하게 보이도록 촬영해 주세요.</p>';
+      footer=button(unresolved()?'review':'upload',busy?'처리 중':unresolved()?'영수증 이력 목록':'영수증 업로드','primary',busy||(!batch.photos.length&&!unresolved())?'disabled':'');
+    }else if(page==='review'){
+      header=button('photos',icon('back'),'icon-button','aria-label="영수증 사진으로 돌아가기"')+'<h1 tabindex="-1">'+(hosted?'등록 예정 목록':'영수증 이력')+'</h1>';
+      body='<p>등록 예정 '+eligible().length+'건</p><ul class="receipts">'+eligible().map(r=>'<li><span class="category-icon '+r.category+'">'+icon(r.category)+'</span><div class="receipt-detail"><p class="receipt-meta">'+categories[r.category]+' <time>'+esc(r.date)+'</time></p><strong>'+esc(r.merchant)+'</strong><p class="business">'+esc(r.business)+'</p></div><strong class="amount">'+r.total.toLocaleString('ko-KR')+'원</strong></li>').join('')+'</ul>';
+      footer=readOnly?button('photos','사진으로 돌아가기','secondary'):batch.job?.status==='reauth'&&!user.connected?button('reauth','다시 로그인','primary'):button('submit',busy?'인트라넷 등록 중':'인트라넷 등록','primary',busy?'disabled':'');
+    }
+    root.innerHTML='<div class="shell"><header class="'+(page==='login'||page==='card'?'centered':'')+'">'+header+'</header><main class="'+(page==='photos'?'photos':'')+'">'+body+'</main>'+(footer?'<footer>'+footer+'</footer>':'')+'</div>';
+    for(const kind of ['camera','photos','file']){const input=document.createElement('input');input.type='file';input.hidden=true;input.id='picker-'+kind;input.accept=kind==='file'?'.jpg,.jpeg,.png,.webp,.heic,.heif,.bmp,image/*':'image/*';input.multiple=kind!=='camera';if(kind==='camera')input.setAttribute('capture','environment');input.onchange=()=>receive(input.files);input.addEventListener('cancel',()=>root.querySelector('[data-act="add"]')?.focus());root.append(input);}
+    if(error)showErrorDialog();
+    else if(popup)drawPopup();
+    syncNativeForm();
+  }
+  window.receiptPickerError = message => { error=message; render(); };
+  function syncNativeForm() {
+    const form = root.querySelector('form');
+    let kind = null;
+    if (!error && !busy && form) {
+      if (form.id === 'login-form') kind = 'login';
+      else if (form.id === 'card-form' || (form.id === 'settings-form' && editing)) kind = 'card';
+    }
+    window.webkit?.messageHandlers.receiptInterface?.postMessage({
+      kind: kind || 'hide', first: form?.elements.namedItem(kind === 'login' ? 'login' : 'first')?.value || '',
+      last: kind === 'card' ? form?.elements.namedItem('last')?.value || '' : ''
+    });
+  }
+  window.receiptAccountSubmit = (kind, values) => {
+    const form = root.querySelector(kind === 'login' ? '#login-form' : '#card-form, #settings-form');
+    if (!form || busy || error) return false;
+    for (const key of kind === 'login' ? ['login','password'] : ['first','last']) {
+      const field = form.elements.namedItem(key);
+      if (!field || typeof values[key] !== 'string') return false;
+      field.value = values[key];
+    }
+    form.requestSubmit();
+    return true;
+  };
+  function closeMenu(){if(!menu)return;const caller=menu.caller;document.getElementById('attachment-overlay')?.remove();root.querySelector('.shell')?.removeAttribute('inert');menu=null;caller?.focus();}
+  function openMenu(caller,key){
+    if(busy)return;category=key||batch.lastCategory;menu={caller};
+    const overlay=document.createElement('div');overlay.id='attachment-overlay';overlay.className='overlay';
+    overlay.innerHTML='<div class="attachment" role="dialog" aria-modal="true" aria-label="영수증 추가 방법">'+['camera','photos','file'].map((kind,i)=>button('pick', '<span class="menu-icon">'+(kind==='file'?'<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 8v9a4 4 0 0 0 8 0V6a3 3 0 0 0-6 0v11a1 1 0 0 0 2 0V7"/></svg>':icon(kind))+'</span><span>'+['카메라','사진','파일'][i]+'</span>','menu-item','data-kind="'+kind+'"')).join('')+'</div>';
+    document.body.append(overlay);const panel=overlay.firstElementChild;
+    if(page==='photos'){const r=caller.getBoundingClientRect(),h=panel.getBoundingClientRect().height;panel.style.left=Math.max(8,Math.min(innerWidth-panel.offsetWidth-8,r.right-panel.offsetWidth))+'px';panel.style.top=Math.max(8,r.top-h-8)+'px';panel.classList.add('anchored');}
+    root.querySelector('.shell').setAttribute('inert','');overlay.addEventListener('click',e=>{e.stopPropagation();const item=e.target.closest('[data-kind]');const kind=item?.dataset.kind;closeMenu();if(kind==='camera'){openCamera(receive, message=>{error=message;render();});}else if(kind){window.receiptPickerKind=kind;root.querySelector('#picker-'+kind).click();}});panel.querySelector('button').focus();
+  }
+  function drawPopup(){const overlay=document.createElement('div');overlay.className='overlay popup-overlay';overlay.innerHTML='<div class="popup" role="alertdialog" aria-modal="true" aria-labelledby="popup-title"><h2 id="popup-title">'+esc(popup.title)+'</h2>'+(popup.detail?'<p>'+esc(popup.detail)+'</p>':'')+button('confirm','확인','primary')+(popup.kind==='reset'?button('cancel-popup','취소','text-button'):'')+'</div>';root.append(overlay);root.querySelector('.shell').setAttribute('inert','');overlay.querySelector('button').focus();}
+  async function receive(files){
+    if(!files?.length)return;const snapshot={owner:user.owner,epoch:batch.epoch};busy=true;render();
+    try{await cancelUnsent();const added=[];for(const f of files)added.push(await photo(f));if(added.length+batch.photos.length>100)throw Error('한 번에 사진 100장까지 담을 수 있습니다.');batch=await storage.add(snapshot.owner,snapshot.epoch,added,category);page='photos';history.pushState({page},'','#photos');error='';}catch(e){error=errorText(e);}finally{busy=false;render();root.querySelector('h1')?.focus();}
+  }
+  async function cancelUnsent(){if(unresolved()){const r=await api('/jobs/'+batch.job.id+'/cancel-unsent',{});if(r.cancelled)batch=await storage.job(user.owner,null);else if(hosted)throw Error('진행 중인 등록 결과를 먼저 확인해 주세요.');}}
+  async function analyzePhoto(original){
+    if (!(Date.now() < window.receiptCreditExpiry)) throw Error('API 크레딧 잔액 확인 전입니다. 사진은 이 기기에 보관됩니다.');
+    const capabilities = await api('/config');
+    if (capabilities.ocr !== 'openai') throw Error('기존 서버의 영수증 판독을 사용할 수 없습니다. 사진은 보관됩니다.');
+    const blob=await receiptImage(original);
+    const res=await fetch('/api/recognitions',{method:'POST',credentials:'same-origin',headers:{'content-type':blob.type,'x-receipt-format':'list'},body:blob});const task=await res.json();if(!res.ok)throw Object.assign(Error(task.message),{code:task.code});
+    if(task.status==='done'&&Array.isArray(task.receipts))return task.receipts;
+    if(task.status==='done' && task.result)return task.result;
+    for(let i=0;i<90;i++){const status=await api('/recognitions/'+task.id);if(status.status==='done')return status.result;await new Promise(r=>setTimeout(r,2000));}throw Error('사진 인식이 진행 중입니다. 잠시 후 다시 시도해 주세요.');
+  }
+  async function upload(){
+    if(busy||!batch.photos.length)return;busy=true;error='';render();const snapshot=structuredClone(batch);
+    try{
+      await checkApproval();
+      if (approval && !approval.approved) { page='approval'; return; }
+      const byPhoto=new Map();
+      for(const [i,p] of snapshot.photos.entries()){
+        announce('사진 '+(i+1)+' / '+snapshot.photos.length+' 인식 중');
+        byPhoto.set(p.id,await rowsForPhoto(p,config.ocr,recognize||analyzePhoto));
+      }
+      const rows=Array.from(byPhoto.values()).flat();
+      const plan=await api('/plans',{batchId:snapshot.batchId,epoch:snapshot.epoch,rows});
+      const ids=new Set(rows.map(r=>r.id));
+      if(!countsMatch(rows.length,plan.results)||!plan.results.every(r=>ids.has(r.id)))throw Error('인식 결과를 확인할 수 없습니다. 다시 업로드해 주세요.');
+      batch=await storage.analysis(user.owner,snapshot,byPhoto,plan,config.ocr);
+      const unread=plan.results.filter(r=>r.status==='unreadable').length;
+      const excluded=plan.results.length-eligible().length;
+      const detail=hosted?'등록 대상 '+eligible().length+'건 · 제외 '+excluded+'건':'사진 '+snapshot.photos.length+'장 · 등록 대상 '+eligible().length+'건'+(unread?' · 미인식 '+unread+'건':'');
+      announce(detail);
+      if(eligible().length)popup={title:'업로드 완료',kind:'upload',detail};
+      else error=plan.results.find(r=>r.status==='waiting')?.reason||plan.results[0]?.reason||'등록할 영수증이 없습니다.';
+    }catch(e){handleError(e,'photos');}finally{busy=false;render();}
+  }
+  function handleError(e,origin){
+    if(origin){
+      page=origin;
+      history.replaceState({page},'','#'+page);
+    }
+    error=errorText(e);if(e.code==='AUTH'){if(!origin&&!hosted)page='login';if(user)user.connected=false;}if(['photo','engine','timeout'].includes(error))error='사진 인식 서비스를 실행하지 못했습니다. 사진은 보관됩니다. 다시 시도해 주세요.';}
+  async function submit(){
+    if(busy)return;busy=true;error='';render();
+    try{
+      const old=batch.job;const job=old&&old.status!=='done'?await api('/jobs/'+old.id+'/retry',{}):await api('/jobs',{planId:batch.plan?.id});
+      batch=await storage.job(user.owner,job);await poll();
+    }catch(e){busy=false;handleError(e,'review');render();}
+  }
+  async function poll(){
+    clearTimeout(pollTimer);if(disposed||!batch?.job)return;
+    try{const job=await api('/jobs/'+batch.job.id);batch=await storage.job(user.owner,job);if(batch.job?.id!==job.id){busy=false;render();return;}
+      if(job.status==='done'){busy=false;const notice=await api('/jobs/'+job.id+'/notice',{});if(notice.show){popup={title:'영수증 등록 완료',kind:'done'};render();}else{batch=await storage.complete(user.owner,job);route('home');}return;}
+      if(['failed','uncertain','reauth'].includes(job.status)){busy=false;handleError(Error(job.error?.message||'인트라넷 저장 결과를 확인하고 있습니다.'),'review');if(job.status==='reauth')user.connected=false;render();return;}
+      busy=true;announce('인트라넷 등록 결과를 확인하고 있습니다.');pollTimer=setTimeout(poll,1500);
+    }catch(e){busy=false;handleError(e,'review');render();pollTimer=setTimeout(poll,5000);}
+  }
+  async function confirm(){
+    const kind=popup.kind;popup=null;
+    if(kind==='reset'){
+      busy=true;render();try{const result=await api('/reset',{});user=result.user;batch=await storage.reset(user.owner,user.epoch);clearTimeout(pollTimer);page='home';}catch(e){handleError(e);}finally{busy=false;render();}return;
+    }
+    if(kind==='done'){batch=await storage.complete(user.owner,batch.job);route('home');}
+    else route('review');
+  }
+  root.addEventListener('click',async e=>{
+    const target=e.target.closest('[data-act]');if(!target)return;const action=target.dataset.act;
+    try{
+      if(action==='copy-code'){await navigator.clipboard.writeText(approval.code);announce('승인 코드를 복사했습니다.');}
+      else if(action==='check-approval'){
+        busy=true;render();
+        try{await checkApproval();if(approval.approved)route('photos',true);else error='아직 승인 전입니다. 관리자 승인 후 다시 확인해 주세요.';}
+        finally{busy=false;render();}
+      }
+      else if(action==='add')openMenu(target,target.dataset.category);
+      else if(action==='category'){const key=target.dataset.category;if(batch.photos.some(p=>p.category===key)){
+        category=key;batch.lastCategory=key;
+        const next=resumePage(key);
+        route(next);
+        if(next==='review'&&batch.job&&!['failed','uncertain','reauth','cancelled'].includes(batch.job.status))await poll();
+      }else openMenu(target,key);}
+      else if(action==='home'||action==='photos'||action==='review')route(action);
+      else if(action==='settings'){editing=false;if(hosted)user.connected=false;route('settings');try{user=(await api('/connection',{})).user;render();}catch(e){user.connected=false;error=errorText(e);render();}}
+      else if(action==='remove'&&!busy){await cancelUnsent();batch=await storage.remove(user.owner,target.dataset.id);error='';render();}
+      else if(action==='upload')await upload();
+      else if(action==='submit'&&!readOnly)await submit();
+      else if(action==='confirm')await confirm();
+      else if(action==='cancel-popup'){popup=null;render();}
+      else if(action==='edit-card'){editing=true;render();}
+      else if(action==='reset'&&!busy){popup={kind:'reset',title:installed?'이 기기의 영수증 사진, 판독 목록, 등록 완료 이력을 초기화할까요?':'현재 사진과 인식 목록을 초기화할까요?'};render();}
+      else if(action==='reauth'){if(onReauthenticate)await onReauthenticate();else { returnAfterLogin = user ? {owner:user.owner,page} : null; route('login'); }}
+      else if(action==='error-back')dismissError();
+    }catch(e){handleError(e);render();}
+  });
+  root.addEventListener('submit',async e=>{
+    e.preventDefault();if(busy)return;const form=e.target,values=Object.fromEntries(new FormData(form));busy=true;error='';
+    try{
+      if(form.id==='login-form'){
+        form.querySelector('[name=password]').value='';render();const result=await api('/login',values);user=result.user;setHint(user.owner);batch=await storage.sync(user.owner,user.epoch);page=user.card?'home':'card';
+        const server=await api('/session');const pending=server.jobs.find(j=>j.batchId===batch.batchId&&j.epoch===batch.epoch);if(pending)batch=await storage.job(user.owner,pending);
+        if(returnAfterLogin?.owner===user.owner && ['photos','review','settings'].includes(returnAfterLogin.page)) page=returnAfterLogin.page;
+        returnAfterLogin=null;
+      }else if(form.id==='card-form'||(form.id==='settings-form'&&editing)){
+        user=(await api('/card',{first:values.first,last:values.last},'PUT')).user;batch=await storage.change(user.owner,s=>({...s,plan:null,revision:s.revision+1}));page='home';editing=false;
+      }else page='home';
+    }catch(e){handleError(e);}finally{delete values.password;busy=false;render();}
+  });
+  function keydown(e){if(e.key==='Escape'&&menu){e.preventDefault();closeMenu();}if(e.key==='Tab'&&(menu||popup)){const container=document.querySelector(menu?'#attachment-overlay':'.popup-overlay');const buttons=Array.from(container.querySelectorAll('button'));if(e.shiftKey&&document.activeElement===buttons[0]){e.preventDefault();buttons.at(-1).focus();}else if(!e.shiftKey&&document.activeElement===buttons.at(-1)){e.preventDefault();buttons[0].focus();}}}
+  document.addEventListener('keydown',keydown);
+  function popstate(){if(root.querySelector('.error-dialog')){history.pushState({page},'','#'+page);dismissError();return;}error='';closeMenu();page=location.hash.slice(1)||'home';if(!['home','photos','review','settings'].includes(page))page='home';render();}
+  window.addEventListener('popstate',popstate);
+  if(storage.channel)storage.channel.onmessage=async e=>{if(e.data.owner===user?.owner){const next=await storage.read(user.owner);if(next.epoch!==batch?.epoch||next.revision!==batch?.revision){batch=next;popup=null;error='';if(!batch.photos.length)page='home';render();}}};
+  try{config={ocr:'openai', deviceOnly:true, deviceApproval:true};if(!installed&&config.deviceOnly){render();return;}const session=await api('/session');user=session.user;setHint(user.owner);batch=await storage.sync(user.owner,user.epoch);page=user.card?'home':'card';const job=session.jobs.find(j=>j.batchId===batch.batchId&&j.epoch===batch.epoch);if(job)batch=await storage.job(user.owner,job);if(hosted&&user.card){if(batch.job||eligible().length)page='review';else if(batch.photos.length)page='photos';}}
+  catch(e){page='login';if(e.code!=='AUTH')error=errorText(e);}
+  history.replaceState({page},'','#'+page);render();
+  if(hosted&&page==='review'&&batch?.job&&['running','done'].includes(batch.job.status))await poll();
+  return {dispose(){disposed=true;clearTimeout(pollTimer);closeMenu();release();document.removeEventListener('keydown',keydown);window.removeEventListener('popstate',popstate);storage.channel?.close();}};
+}
+
+async function openCamera(receive, reportError) {
+  const dialog = document.createElement('dialog');
+  dialog.className = 'receipt-camera';
+  dialog.innerHTML = `<div class="camera-top"><button type="button" data-close>닫기</button></div>
+    <div class="live-frame"><video autoplay muted playsinline></video></div>
+    <div class="shoot-controls"><button type="button" data-library>사진 선택</button>
+    <button type="button" class="shutter" aria-label="영수증 촬영" disabled></button></div>`;
+  document.body.append(dialog);
+  dialog.showModal();
+  const video = dialog.querySelector('video');
+  const shutter = dialog.querySelector('.shutter');
+  let stream;
+  function close() {
+    stream?.getTracks().forEach(track => track.stop());
+    video.srcObject = null;
+    document.removeEventListener('visibilitychange', background);
+    dialog.close();
+    dialog.remove();
+  }
+  function background() { if (document.hidden && dialog.isConnected) close(); }
+  document.addEventListener('visibilitychange', background);
+  dialog.oncancel = event => { event.preventDefault(); close(); };
+  dialog.querySelector('[data-close]').onclick = close;
+  dialog.querySelector('[data-library]').onclick = () => {
+    close();
+    window.receiptPickerKind = 'photos';
+    document.querySelector('#picker-photos').click();
+  };
+  shutter.onclick = async () => {
+    shutter.disabled = true;
+    try {
+      const width = video.videoWidth, height = video.videoHeight;
+      const cropWidth = Math.floor(Math.min(width, height * 4 / 5) / 4) * 4;
+      const cropHeight = cropWidth * 5 / 4;
+      if (!cropWidth) throw Error();
+      const canvas = document.createElement('canvas');
+      canvas.width = cropWidth;
+      canvas.height = cropHeight;
+      canvas.getContext('2d').drawImage(video,(width-cropWidth)/2,(height-cropHeight)/2,
+        cropWidth,cropHeight,0,0,cropWidth,cropHeight);
+      const blob = await new Promise(resolve => canvas.toBlob(resolve,'image/jpeg',0.95));
+      if (!dialog.isConnected) return;
+      if (!blob) throw Error();
+      close();
+      await receive([new File([blob],'receipt.jpg',{type:'image/jpeg'})]);
+    } catch {
+      if (dialog.isConnected) close();
+      reportError('사진을 저장할 수 없습니다. 다시 촬영해 주세요.');
+    }
+  };
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({audio:false,video:{
+      facingMode:{exact:'environment'},width:{ideal:3840},height:{ideal:2880}
+    }});
+    if (!dialog.isConnected) { stream.getTracks().forEach(track => track.stop()); return; }
+    video.srcObject = stream;
+    await video.play();
+    shutter.disabled = false;
+  } catch {
+    if (!dialog.isConnected) return;
+    close();
+    reportError('후면 카메라를 열 수 없습니다. 카메라 권한을 확인하거나 사진을 선택해 주세요.');
+  }
+}
+
+createApp({installed:true,api:deviceAPI(request)}).catch(() => {
+    document.querySelector('#app').textContent='기기 저장공간을 확인한 뒤 앱을 다시 열어 주세요.';
+});
+})();</script></body></html>

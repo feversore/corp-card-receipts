@@ -1,0 +1,50 @@
+{
+  "verified": true,
+  "identity": {
+    "frame": "frame#frame_main_leftmenu",
+    "path": "/system/menu.do",
+    "parameter": "emp_no"
+  },
+  "claimant": {"frame": "frame#frame_main_top", "selector": "td:has(a[href*='fn_logout']) span.name"},
+  "expense": {
+    "verified": true,
+    "navigation": [
+      {"frame": "frame#frame_main_top", "link": "비용관리"},
+      {"frame": "frame#frame_main_leftmenu", "link": "비용청구"}
+    ],
+    "frame": "frame#frame_body",
+    "gridFrame": "iframe[name='budget_iframe_a']",
+    "budget": "select[name='param_budget_code']",
+    "month": "input[name='param_drawup_mon']",
+    "department": "input[name='param_team_name']",
+    "scope": "form[name='frm']",
+    "rowTable": "#add_col",
+    "rows": "#add_col tr:has(input[name='budget_use_date'])",
+    "rowKeyField": "input[name='seq']",
+    "add": "img[src$='/btn_add.gif']",
+    "mirroredAdd": true,
+    "save": "img[src$='/btn_b_save.gif']",
+    "saveConfirmationText": null,
+    "saveSettled": null,
+    "grandTotal": "#tbl_sum tr:has-text('청구 합계') td.red_n",
+    "calendar": {
+      "open": "button[id^='calendar_start_']",
+      "year": ".calendar select._year",
+      "month": ".calendar select._month",
+      "paddedMonth": true,
+      "day": ".calendar td[value='{yyyymmdd}'] a"
+    },
+    "fields": {
+      "date": "input[name='budget_use_date']",
+      "category": "select[name='acct_attr_id']",
+      "business": "input[name='biz_no']",
+      "merchant": "input[name='firm_name']",
+      "total": "input[name='budget_req_sum_amt']",
+      "usage": "select[name='tmp_budget_use_method_code']",
+      "net": "input[name='budget_req_amt']",
+      "vat": "input[name='additional_tax']",
+      "card": "input[name='card_no']",
+      "claimant": "input[name='emp_name']"
+    }
+  }
+}
